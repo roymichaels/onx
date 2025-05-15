@@ -21,7 +21,7 @@
     "@editorjs/marker": "^1.4.0",
     "@editorjs/quote": "^2.7.6",
     "@flaticon/flaticon-uicons": "^2.2.0",
-    "axios": "^1.4.0",
+    "axios": "^1.8.2",
     "firebase": "^10.1.0",
     "framer-motion": "^10.13.0",
     "gun": "^0.2020.1240",
