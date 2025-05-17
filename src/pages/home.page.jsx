@@ -1,15 +1,14 @@
 import { Link } from 'react-router-dom';
 import AnimationWrapper from '../common/page-animation';
 import InPageNavigation from '../components/inpage-navigation.component';
-import { useState, useEffect } from 'react';
-import { fetchBlogsByUser, user } from '../common/gun';
-import { useContext } from 'react';
+import { useState, useEffect, useContext } from 'react';
+import { fetchBlogsByUser } from '../common/gun';
 import { UserContext } from '../App';
 
 const HomePage = () => {
   const [blogs, setBlogs] = useState([]);
-
   const { userAuth } = useContext(UserContext);
+
   const uniqueBlogs = [];
   const seen = {};
   for (let blog of blogs) {
@@ -26,11 +25,7 @@ const HomePage = () => {
     setBlogs([]); // Reset on mount
 
     fetchBlogsByUser(username, (blog) => {
-      if (
-        !blog || // Filter null/undefined
-        !blog.blog_id || // Filter blogs without id
-        loadedBlogs[blog.blog_id] // Already loaded
-      ) {
+      if (!blog || !blog.blog_id || loadedBlogs[blog.blog_id]) {
         return;
       }
       loadedBlogs[blog.blog_id] = true;
@@ -41,7 +36,6 @@ const HomePage = () => {
   return (
     <AnimationWrapper>
       <section className="h-container flex justify-center gap-10">
-        {/* Latest Blogs */}
         <div className="w-full">
           <InPageNavigation
             routes={['home', 'trending']}
@@ -49,74 +43,88 @@ const HomePage = () => {
           >
             <AnimationWrapper>
               <div>
-                {blogs.length === 0 ? (
-                  <p>No blogs. yet</p>
+                {uniqueBlogs.length === 0 ? (
+                  <p>No blogs yet.</p>
                 ) : (
                   uniqueBlogs
                     .sort(
                       (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
                     )
                     .map((blog) => (
-                      <div
+                      <Link
                         key={blog.blog_id}
-                        className="w-full mb-10 border-b border-grey pb-6"
+                        to={`/blog/${blog.blog_id}`}
+                        className="block w-full mb-8 border-b border-grey pb-6 transition hover:bg-gray-50 rounded-xl group"
+                        style={{ textDecoration: 'none' }}
                       >
-                        {/* Top Row: Avatar, Username, Date */}
-
-                        <Link to={`/blog/${blog.blog_id}`}>
-                          <h2 className="text-xl font-semibold hover:underline">
-                            {blog.title}
-                          </h2>
-                        </Link>
-                        <p className="my-3  text-xl font-gelassio leading-7 max-sm:hidden-[1100px]:hidden line-clamp-2">
-                          {blog.des}
-                        </p>
-
-                        <div className="flex flex-wrap gap-2 mt-2 text-sm text-gray-600 mb-4 ">
-                          {Array.isArray(blog.tags) && blog.tags.length > 0 && (
-                            <div className="flex flex-wrap gap-2 mt-2">
-                              {blog.tags.map((tag, i) => (
-                                <span
-                                  key={`${blog.blog_id}-${tag}-${i}`}
-                                  className="btn-light"
-                                >
-                                  {tag}
-                                </span>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-
-                        <div>
-                          {/* Likes placeholder */}
-                          <div className="flex items-center justify-between mb-2 text-sm text-gray-500">
-                            <div className="flex items-center gap-2">
+                        <div className="flex justify-between items-start gap-6">
+                          {/* Left: Blog Content */}
+                          <div className="flex-1 min-w-0">
+                            {/* Top: Avatar, Username, Date */}
+                            <div className="flex items-center gap-2 text-sm text-gray-500 mb-2">
                               <img
                                 src={userAuth.profile_img}
                                 alt="Profile"
                                 className="w-6 h-6 rounded-full"
                               />
-                              <p>@{userAuth.username}</p>
+                              <span className="font-semibold">
+                                @{userAuth.username}
+                              </span>
+                              <span className="mx-2">•</span>
+                              <span>
+                                {new Date(blog.createdAt).toLocaleDateString()}
+                              </span>
                             </div>
-
-                            <p>
-                              {new Date(blog.createdAt).toLocaleDateString()}
+                            {/* Blog Title */}
+                            <h2 className="text-xl font-semibold group-hover:underline mb-1">
+                              {blog.title}
+                            </h2>
+                            {/* Blog Description */}
+                            <p className="text-gray-700 text-base mb-2 line-clamp-2">
+                              {blog.des}
                             </p>
-                            <span className=" ">
-                              <i className="fi fi-rr-heart text-base"></i> 0
-                            </span>
+                            {/* Tags */}
+                            <div className="flex flex-wrap gap-2 mb-3">
+                              {Array.isArray(blog.tags) &&
+                                blog.tags.length > 0 &&
+                                blog.tags.map((tag, i) => (
+                                  <span
+                                    key={`${blog.blog_id}-${tag}-${i}`}
+                                    className="bg-gray-100 text-gray-800 px-3 py-1 rounded-full text-xs font-medium btn-light"
+                                  >
+                                    {tag}
+                                  </span>
+                                ))}
+                            </div>
+                            {/* Likes */}
+                            <div className="flex items-center gap-2 text-gray-500 text-sm">
+                              <i className="fi fi-rr-heart"></i> 0
+                            </div>
+                          </div>
+
+                          {/* Right: Blog Banner */}
+                          <div className="w-[100px] h-[100px] flex-shrink-0 rounded-lg bg-gray-200 overflow-hidden border border-gray-200">
+                            {blog.banner ? (
+                              <img
+                                src={blog.banner}
+                                alt={blog.title}
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center text-gray-400">
+                                <span>Blog Banner</span>
+                              </div>
+                            )}
                           </div>
                         </div>
-                      </div>
+                      </Link>
                     ))
                 )}
               </div>
-            </AnimationWrapper>{' '}
+            </AnimationWrapper>
             <h1>Trending Blogs Here</h1>
           </InPageNavigation>
         </div>
-        {/* Filter and trending blogs */}
-        <div></div>
       </section>
     </AnimationWrapper>
   );
