@@ -1,20 +1,27 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import AnimationWrapper from '../common/page-animation';
 import { useContext } from 'react';
 import { UserContext } from '../App';
-import { removeFromSession } from '../common/session';
+import { removeFromSession, logOutUser } from '../common/session';
+import { user } from '../common/gun';
 
 const UserNavigationPanel = () => {
   const {
     userAuth: { username },
     setUserAuth,
   } = useContext(UserContext);
+  const navigate = useNavigate();
 
   const signOutUser = () => {
+    try {
+      user.leave();
+    } catch {}
     removeFromSession('user');
-    setUserAuth({ access_token: null });
-    // sessionStorage.clear()
+    logOutUser();
+    setUserAuth({});
+    window.location.href = '/'; // Hard reload is bulletproof!
   };
+
   return (
     <AnimationWrapper
       className="absolute right-0 z-50 "
@@ -25,7 +32,6 @@ const UserNavigationPanel = () => {
           <i className="fi fi-rr-file-edit"></i>
           <p>Write</p>
         </Link>
-
         <Link to={`/user/${username}`} className=" link pl-8 py-4">
           Profile
         </Link>

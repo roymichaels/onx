@@ -11,14 +11,16 @@ import HomePage from './pages/home.page';
 export const UserContext = createContext({});
 
 const App = () => {
-  const [userAuth, setUserAuth] = useState({});
+  const [userAuth, setUserAuth] = useState(() => {
+    const stored = lookInSessions('user');
+    return stored || {};
+  });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const sessionUser = lookInSessions('user');
-    if (sessionUser) {
-      setUserAuth(JSON.parse(sessionUser));
-      setLoading(false);
+    if (sessionUser && sessionUser.access_token) {
+      setUserAuth(sessionUser);
     } else {
       user.recall({ sessionStorage: true });
       user.get('alias').once((alias) => {
@@ -26,14 +28,16 @@ const App = () => {
           setUserAuth({
             username: alias,
             access_token: user.is.pub,
+            profile_img: user.is.profile_img || '', // fallback, safe
           });
         }
         setLoading(false);
       });
     }
+    setLoading(false);
   }, []);
 
-  if (loading) return null; // or a loading spinner
+  if (loading) return null; // spinner/loader for prod
 
   return (
     <UserContext.Provider value={{ userAuth, setUserAuth }}>
@@ -42,9 +46,14 @@ const App = () => {
         <Route path="/" element={<Navbar />}>
           <Route index element={<HomePage />} />
           <Route path="/blog/:id" element={<BlogPostCard />} />
-
-          <Route path="/signin" element={<UserAuthForm type="sign-in" />} />
-          <Route path="/signup" element={<UserAuthForm type="sign-up" />} />
+          <Route
+            path="/signin"
+            element={<UserAuthForm key="signin" type="sign-in" />}
+          />
+          <Route
+            path="/signup"
+            element={<UserAuthForm key="signup" type="sign-up" />}
+          />
         </Route>
       </Routes>
     </UserContext.Provider>

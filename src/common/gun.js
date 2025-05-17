@@ -21,6 +21,7 @@ window.Gun = gun;
 // src/common/gun.js
 
 export const fetchBlogsByUser = (alias, callback) => {
+  // Use the Gun alias lookup node
   gun.get(`~@${alias}`).once((node) => {
     const pubKey = Object.keys(node).find((key) => key.startsWith('~'));
     if (!pubKey) return;
@@ -32,8 +33,6 @@ export const fetchBlogsByUser = (alias, callback) => {
       .map()
       .once(async (data, key) => {
         if (!data || !data.blog_id) return;
-
-        // ------ Fetch tags as array ------
         let tagsArr = [];
         await new Promise((resolve) => {
           gun
@@ -43,11 +42,8 @@ export const fetchBlogsByUser = (alias, callback) => {
             .once((tag) => {
               if (tag && !tagsArr.includes(tag)) tagsArr.push(tag);
             });
-          // Give GUN a bit of time to collect tags
-          setTimeout(resolve, 100); // 100ms is usually enough
+          setTimeout(resolve, 100);
         });
-
-        // ------ Return blog with tags array ------
         callback({ ...data, tags: tagsArr });
       });
   });

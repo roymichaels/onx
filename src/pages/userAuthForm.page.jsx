@@ -1,4 +1,4 @@
-import { useContext, useRef } from 'react';
+import { useContext, useRef, useEffect } from 'react';
 import { useNavigate, Link, Navigate } from 'react-router-dom';
 import { Toaster, toast } from 'react-hot-toast';
 import { storeInSession } from '../common/session';
@@ -50,17 +50,20 @@ const UserAuthForm = ({ type }) => {
     if (type === 'sign-up') {
       user.create(username, password, (ack) => {
         if (ack.err) {
-          if (ack.err.includes('User already created')) {
-            return toast.error('Username is already taken');
-          }
-          return toast.error(ack.err);
+          toast.error('That username is already taken. Reloading form...');
+          setTimeout(() => window.location.reload(), 1000);
+          return;
         }
 
-        // Authenticate and store profile image
+        // Authenticate and store profile image + username
         user.auth(username, password, (authAck) => {
           if (authAck.err) return toast.error(authAck.err);
 
           const profile_img = generateProfileImageURL();
+
+          // 🔥 SAVE THE USERNAME ON PROFILE NODE!
+          user.get('profile').put({ username });
+          user.get('alias').put(username); // also save on alias for Gun compatibility
           user.get('profile_img').put(profile_img);
 
           const profile = {
@@ -80,18 +83,22 @@ const UserAuthForm = ({ type }) => {
       user.auth(username, password, (ack) => {
         if (ack.err) return toast.error('Invalid username or password');
 
+        // 🔥 ALWAYS FETCH HUMAN-READABLE USERNAME FROM PROFILE
         user.get('profile_img').once((profile_img) => {
-          user.get('alias').once((alias) => {
-            const profile = {
-              username: alias,
-              access_token: user.is.pub,
-              profile_img: profile_img || '', // fallback empty string
-            };
-
-            storeInSession('user', JSON.stringify(profile));
-            setUserAuth(profile);
-            toast.success('Signed in successfully');
-          });
+          user
+            .get('profile')
+            .get('username')
+            .once((profileUsername) => {
+              const finalUsername = profileUsername || username;
+              const profile = {
+                username: finalUsername,
+                access_token: user.is.pub,
+                profile_img: profile_img || '',
+              };
+              storeInSession('user', JSON.stringify(profile));
+              setUserAuth(profile);
+              toast.success('Signed in successfully');
+            });
         });
       });
     }

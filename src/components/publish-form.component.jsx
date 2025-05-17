@@ -6,6 +6,13 @@ import Tag from './tags.component';
 import { gun, user } from '../common/gun';
 import { nanoid } from 'nanoid'; // for unique blog ID
 import { useNavigate } from 'react-router-dom';
+const categories = [
+  'Business',
+  'Self Development',
+  'Resistance',
+  'Self Sovereignty',
+  'Finance',
+];
 
 const PublishForm = () => {
   const navigate = useNavigate();
@@ -67,70 +74,77 @@ const PublishForm = () => {
 
     try {
       let loadingToast = toast.loading('Uploading...');
-
       const blogID = nanoid();
       const blocks = blog.content?.blocks || [];
-
-      const alias = user.is.alias;
       const pub = user.is.pub;
+
+      // 🔥 Fetch readable username from user profile
+      let authorUsername = '';
+      await new Promise((resolve) => {
+        user
+          .get('profile')
+          .get('username')
+          .once((name) => {
+            authorUsername = name || user.is.alias || user.is.pub;
+            resolve();
+          });
+      });
+
+      // Fetch profile image
+      let authorProfileImg = '';
+      await new Promise((resolve) => {
+        user.get('profile_img').once((img) => {
+          authorProfileImg = img || '/default-avatar.png';
+          resolve();
+        });
+      });
 
       const blogMeta = {
         blog_id: blogID,
+        type: blog.type || 'article',
         title,
         banner,
         des,
         createdAt: new Date().toISOString(),
-        authorUsername: alias,
+        authorUsername, // <--- Always the readable one!
         authorPub: pub,
+        category: blog.category || '', // <--- ADD THIS!
+
+        authorProfileImg,
         activity: {
           total_likes: 0,
           total_comments: 0,
           total_reads: 0,
         },
       };
-
-      console.log('Attempting to publish blog with:', blogMeta);
-
       const blogRef = gun.get(`blog/${blogID}`);
       blogRef.put(blogMeta);
 
-      // Save tags
-      tags.forEach((tag) => {
-        blogRef.get('tags').set(tag);
-      });
-
-      // Save blocks
+      tags.forEach((tag) => blogRef.get('tags').set(tag));
       blocks.forEach((block, i) => {
-        const blockID = `${blogID}-${i}`;
-        blogRef.get('blocks').get(blockID).put({
-          type: block.type,
-          data: block.data,
-        });
+        if (block && block.type && block.data) {
+          blogRef.get('blocks').get(`${blogID}-${i}`).put({
+            type: block.type,
+            data: block.data,
+            order: i,
+          });
+        }
       });
 
-      // ✅ 1. Link alias to pub (if not already)
-      gun.get(`user/@${alias}`).put(gun.get(`user/${pub}`));
-
-      // ✅ 2. Store blog under pub
+      // Link to user
+      gun.get(`user/@${authorUsername}`).put(gun.get(`user/${pub}`));
       const userRef = gun.get(`user/${pub}`);
       userRef.get('posts').set(blogRef);
-
-      // ✅ 3. Link back author on blog
       blogRef.get('author').put(userRef);
 
       toast.success('Blog published successfully!');
       toast.dismiss(loadingToast);
-      blogRef.once((d) => console.log('Saved Blog Data:', d));
 
       setEditorState('editor');
-
-      setTimeout(() => {
-        navigate('/');
-      }, 500);
+      setTimeout(() => navigate('/'), 500);
     } catch (err) {
       console.error('Publish error:', err);
       toast.error('Failed to publish. Try again.');
-      toast.dismiss(loadingToast);
     }
   };
 
@@ -155,6 +169,20 @@ const PublishForm = () => {
           <h1 className="text-4xl font-medium mt-2 leading-tight line-clamp-2">
             {title}
           </h1>
+          <p className="text-dark-grey mb-2 mt-9">Category</p>
+          <div className="flex flex-wrap gap-3 mb-4">
+            {categories.map((category) => (
+              <button
+                key={category}
+                type="button"
+                className={`px-4 py-2 rounded-full transition border 
+        ${blog.category === category ? 'btn-dark' : 'btn-light'}`}
+                onClick={() => setBlog({ ...blog, category })}
+              >
+                {category}
+              </button>
+            ))}
+          </div>
 
           <p className="font-gelasio line-clamp-2 text-2xl leading-7 mt-4">
             {des}
@@ -162,7 +190,22 @@ const PublishForm = () => {
         </div>
 
         <div className="border-grey lg:boreder-1 lg:pl-8 ">
-          <p className="text-dark-grey mb-2 mt-9">Blog Title</p>
+          <p className="text-dark-grey mb-2 mt-9">Post Type</p>
+          <div className="flex gap-3 my-4">
+            {['article', 'promotion', 'product'].map((type) => (
+              <button
+                key={type}
+                type="button"
+                className={`px-4 py-2 rounded-full transition 
+        ${blog.type === type ? 'btn-dark' : 'btn-light'}`}
+                onClick={() => setBlog({ ...blog, type })}
+              >
+                {type.charAt(0).toUpperCase() + type.slice(1)}
+              </button>
+            ))}
+          </div>
+
+          <p className="text-dark-grey mb-2 mt-9"> Title</p>
           <input
             type="text"
             onChange={handleBlockTitleChange}

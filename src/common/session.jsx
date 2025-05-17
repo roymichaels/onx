@@ -1,17 +1,24 @@
-const storeInSession = (key, value) => {
-  sessionStorage.setItem(key, value);
+export const storeInSession = (key, value) => {
+  sessionStorage.setItem(
+    key,
+    typeof value === 'string' ? value : JSON.stringify(value)
+  );
 };
 
-const lookInSessions = (key) => {
-  return sessionStorage.getItem(key);
+export const lookInSessions = (key) => {
+  const item = sessionStorage.getItem(key);
+  if (!item) return null;
+  try {
+    return JSON.parse(item);
+  } catch {
+    return item;
+  }
 };
 
-const removeFromSession = (key) => {
-  return sessionStorage.removeItem(key);
+export const removeFromSession = (key) => {
+  sessionStorage.removeItem(key);
 };
 
-const logOutUser = () => {
+export const logOutUser = () => {
   sessionStorage.clear();
 };
-
-export { storeInSession, lookInSessions, removeFromSession, logOutUser };
