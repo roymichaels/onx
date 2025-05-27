@@ -1,4 +1,4 @@
-import { useContext, useRef, useEffect } from 'react';
+import { useContext, useRef } from 'react';
 import { useNavigate, Link, Navigate } from 'react-router-dom';
 import { Toaster, toast } from 'react-hot-toast';
 import { storeInSession } from '../common/session';
@@ -7,31 +7,32 @@ import { user } from '../common/gun';
 import AnimationWrapper from '../common/page-animation';
 import InputBox from '../components/input.component';
 
+// --- Avatar/Name options ---
+const profile_imgs_collections_list = [
+  'adventurer',
+  'avataaars',
+  'bottts',
+  'micah',
+];
+const profile_imgs_name_list = ['Alex', 'Jamie', 'Taylor', 'Jordan', 'Casey'];
+
+function generateProfileImageURL() {
+  const collection =
+    profile_imgs_collections_list[
+      Math.floor(Math.random() * profile_imgs_collections_list.length)
+    ];
+  const seed =
+    profile_imgs_name_list[
+      Math.floor(Math.random() * profile_imgs_name_list.length)
+    ];
+  return `https://api.dicebear.com/6.x/${collection}/svg?seed=${seed}`;
+}
+
 const UserAuthForm = ({ type }) => {
   const formRef = useRef();
   const navigate = useNavigate();
   const { userAuth, setUserAuth } = useContext(UserContext);
   const access_token = userAuth?.access_token;
-
-  const profile_imgs_collections_list = [
-    'adventurer',
-    'avataaars',
-    'bottts',
-    'micah',
-  ];
-  const profile_imgs_name_list = ['Alex', 'Jamie', 'Taylor', 'Jordan', 'Casey'];
-
-  function generateProfileImageURL() {
-    const collection =
-      profile_imgs_collections_list[
-        Math.floor(Math.random() * profile_imgs_collections_list.length)
-      ];
-    const seed =
-      profile_imgs_name_list[
-        Math.floor(Math.random() * profile_imgs_name_list.length)
-      ];
-    return `https://api.dicebear.com/6.x/${collection}/svg?seed=${seed}`;
-  }
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -47,6 +48,7 @@ const UserAuthForm = ({ type }) => {
     if (!password || password.length < 6)
       return toast.error('Password must be at least 6 characters');
 
+    // --- SIGN UP ---
     if (type === 'sign-up') {
       user.create(username, password, (ack) => {
         if (ack.err) {
@@ -55,50 +57,77 @@ const UserAuthForm = ({ type }) => {
           return;
         }
 
-        // Authenticate and store profile image + username
-        user.auth(username, password, (authAck) => {
+        user.auth(username, password, async (authAck) => {
           if (authAck.err) return toast.error(authAck.err);
 
           const profile_img = generateProfileImageURL();
+          // Save username and alias to profile and alias nodes
+          user.get('alias').put(username, (aliasAck) => {
+            if (aliasAck.err) {
+              toast.error('Failed to save alias. Please try again.');
+              return;
+            }
 
-          // 🔥 SAVE THE USERNAME ON PROFILE NODE!
-          user.get('profile').put({ username });
-          user.get('alias').put(username); // also save on alias for Gun compatibility
-          user.get('profile_img').put(profile_img);
+            user.get('profile').put({ username }, (profileAck) => {
+              if (profileAck.err) {
+                toast.error('Failed to save profile. Please try again.');
+                return;
+              }
 
-          const profile = {
-            username,
-            access_token: user.is.pub,
-            profile_img,
-          };
+              user.get('profile_img').put(profile_img, (imgAck) => {
+                if (imgAck.err) {
+                  toast.error(
+                    'Failed to save profile image. Please try again.'
+                  );
+                  return;
+                }
 
-          storeInSession('user', JSON.stringify(profile));
-          setUserAuth(profile);
+                // Fetch alias directly from Gun
+                user.get('alias').once((alias) => {
+                  const finalUsername = alias || user.is.alias || username;
+                  const profile = {
+                    username: finalUsername,
+                    access_token: user.is.pub,
+                    profile_img,
+                  };
+                  storeInSession('user', JSON.stringify(profile));
+                  setUserAuth(profile);
 
-          toast.success('Signup successful! Redirecting to login...');
-          setTimeout(() => navigate('/signin'), 1000);
+                  toast.success('Signup successful! Redirecting to login...');
+                  setTimeout(() => navigate('/signin'), 1000);
+                });
+              });
+            });
+          });
         });
       });
-    } else {
+
+      // --- SIGN IN ---
+    } else if (type === 'sign-in') {
       user.auth(username, password, (ack) => {
         if (ack.err) return toast.error('Invalid username or password');
 
-        // 🔥 ALWAYS FETCH HUMAN-READABLE USERNAME FROM PROFILE
+        // Fetch profile data from Gun
         user.get('profile_img').once((profile_img) => {
-          user
-            .get('profile')
-            .get('username')
-            .once((profileUsername) => {
-              const finalUsername = profileUsername || username;
-              const profile = {
-                username: finalUsername,
-                access_token: user.is.pub,
-                profile_img: profile_img || '',
-              };
-              storeInSession('user', JSON.stringify(profile));
-              setUserAuth(profile);
-              toast.success('Signed in successfully');
-            });
+          user.get('alias').once((alias) => {
+            const finalUsername = alias || user.is.alias || username;
+            if (!finalUsername) {
+              toast.error('Could not fetch your username. Try again.');
+              return;
+            }
+
+            // Save to session/context
+            const profile = {
+              username: finalUsername,
+              access_token: user.is.pub,
+              profile_img: profile_img || '',
+            };
+            storeInSession('user', JSON.stringify(profile));
+            setUserAuth(profile);
+
+            toast.success('Signed in successfully');
+            navigate('/');
+          });
         });
       });
     }

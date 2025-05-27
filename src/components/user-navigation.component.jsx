@@ -14,12 +14,16 @@ const UserNavigationPanel = () => {
 
   const signOutUser = () => {
     try {
-      user.leave();
-    } catch {}
-    removeFromSession('user');
-    logOutUser();
-    setUserAuth({});
-    window.location.href = '/'; // Hard reload is bulletproof!
+      user.leave(); // Logs out the user from Gun.js
+      setUserAuth({}); // Clears the user authentication state
+      removeFromSession('user'); // Removes user data from session storage
+      navigate('/'); // Redirects to the home page
+    } catch (error) {
+      console.error('Error during sign out:', error);
+      logOutUser(); // Fallback logout logic
+      setUserAuth({});
+      window.location.href = '/'; // Hard reload as a fallback
+    }
   };
 
   return (
@@ -27,8 +31,8 @@ const UserNavigationPanel = () => {
       className="absolute right-0 z-50 "
       transition={{ duration: 0.2 }}
     >
-      <div className="bg-white absolute right-0 border border-grey w-60 duration-200 ">
-        <Link to="/editor" className="flex gap-2 link md:hidden pl-8 py-4">
+      <div className="bg-black absolute right-0 border border-grey w-60 duration-200 ">
+        {/* <Link to="/editor" className="flex gap-2 link md:hidden pl-8 py-4">
           <i className="fi fi-rr-file-edit"></i>
           <p>Write</p>
         </Link>
@@ -40,14 +44,14 @@ const UserNavigationPanel = () => {
         </Link>
         <Link to={`/settings/edit-profile`} className=" link pl-8 py-4">
           Settings
-        </Link>
+        </Link> */}
         <span className="absolute border-t border-grey  w-[100%]"></span>
 
         <button
           onClick={signOutUser}
           className="text-left p-4 hover:bg-grey w-full pl-8 py-4"
         >
-          <h1 className="font-bold text-xl mb-1">Sign Out</h1>
+          <h1 className="font-bold text-xl mb-1 text-white">Sign Out</h1>
           <p className="text-dark-grey">@{username}</p>
         </button>
       </div>

@@ -7,6 +7,9 @@ import { lookInSessions } from './common/session';
 import { user } from './common/gun';
 import BlogPostCard from './components/blog-post.component';
 import HomePage from './pages/home.page';
+import AdminProvider from './common/AdminContext';
+import AdminDashboard from './components/admin/AdminDashboard';
+import AdminPostList from './components/admin/AdminPostList';
 
 export const UserContext = createContext({});
 
@@ -41,21 +44,27 @@ const App = () => {
 
   return (
     <UserContext.Provider value={{ userAuth, setUserAuth }}>
-      <Routes>
-        <Route path="/editor" element={<Editor />} />
-        <Route path="/" element={<Navbar />}>
-          <Route index element={<HomePage />} />
-          <Route path="/blog/:id" element={<BlogPostCard />} />
-          <Route
-            path="/signin"
-            element={<UserAuthForm key="signin" type="sign-in" />}
-          />
-          <Route
-            path="/signup"
-            element={<UserAuthForm key="signup" type="sign-up" />}
-          />
-        </Route>
-      </Routes>
+      <AdminProvider>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/admin/posts" element={<AdminPostList />} />
+
+          <Route path="/editor" element={<Editor />} />
+          <Route path="/" element={<Navbar />}>
+            <Route index element={<HomePage />} />
+            <Route path="/blog/:id" element={<BlogPostCard />} />
+            <Route
+              path="/signin"
+              element={<UserAuthForm key="signin" type="sign-in" />}
+            />
+            <Route
+              path="/signup"
+              element={<UserAuthForm key="signup" type="sign-up" />}
+            />
+          </Route>
+        </Routes>
+      </AdminProvider>
     </UserContext.Provider>
   );
 };

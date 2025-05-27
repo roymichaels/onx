@@ -1,5 +1,5 @@
-import { useContext, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useContext, useEffect, useRef } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import logo from '../imgs/logo.png';
 import AnimationWrapper from '../common/page-animation';
 import defaultBanner from '../imgs/blogbanner.png';
@@ -9,11 +9,12 @@ import { EditorContext } from '../pages/editor.pages';
 import EditorJS from '@editorjs/editorjs';
 import { tools } from '../components/tools.component';
 import { nanoid } from 'nanoid';
-import { user } from '../common/gun';
+import { user, gun } from '../common/gun';
 
 const BlogEditor = () => {
   const textEditorRef = useRef(null);
   const editorContainerRef = useRef(null);
+  const navigate = useNavigate();
 
   let {
     blog,
@@ -23,8 +24,8 @@ const BlogEditor = () => {
     setTextEditor,
   } = useContext(EditorContext);
 
+  // Only initialize EditorJS ONCE
   useEffect(() => {
-    // Only create if not created AND the container div is rendered
     if (!textEditorRef.current && editorContainerRef.current) {
       textEditorRef.current = new EditorJS({
         holder: editorContainerRef.current,
@@ -35,7 +36,6 @@ const BlogEditor = () => {
       });
     }
     return () => {
-      // Only destroy if instance exists and has destroy function
       if (
         textEditorRef.current &&
         typeof textEditorRef.current.destroy === 'function'
@@ -59,7 +59,7 @@ const BlogEditor = () => {
     if (url) {
       toast.dismiss(loadingToast);
       toast.success('Image Uploaded');
-      setBlog({ ...blog, banner: url });
+      setBlog((prev) => ({ ...prev, banner: url }));
     }
   };
 
@@ -71,7 +71,7 @@ const BlogEditor = () => {
     let input = e.target;
     input.style.height = 'auto';
     input.style.height = input.scrollHeight + 'px';
-    setBlog({ ...blog, title: input.value });
+    setBlog((prev) => ({ ...prev, title: input.value }));
   };
 
   const handleError = (e) => {
@@ -98,6 +98,7 @@ const BlogEditor = () => {
     }
   };
 
+  // FIXED: All save draft logic is inside this function!
   const handleSaveDraft = async () => {
     if (!title.trim()) return toast.error('Title is required to save a draft');
     try {
@@ -118,13 +119,20 @@ const BlogEditor = () => {
 
       const draftRef = gun.get(`draft/${draftID}`);
       draftRef.put(draftMeta);
+
       editorData.blocks.forEach((block, i) => {
-        const blockID = `${draftID}-${i}`;
-        draftRef.get('blocks').get(blockID).put({
-          type: block.type,
-          data: block.data,
-        });
+        if (block && block.type && block.data) {
+          blogRef
+            .get('blocks')
+            .get(`${blogID}-${i}`)
+            .put({
+              type: String(block.type),
+              data: block.data, // data can be object, but not a primitive number!
+              order: i,
+            });
+        }
       });
+
       const userRef = gun.get(`user/${user.is.alias}`);
       userRef.get('drafts').set(draftRef);
       draftRef.get('author').put(userRef);
@@ -140,7 +148,7 @@ const BlogEditor = () => {
     <>
       <nav className="navbar">
         <Link to="/" className="flex-none w-32">
-          <img src={logo} className="h-16 w-16" />
+          <img src={logo} className=" w-32" />
         </Link>
         <p className="max-md:hidden text-black line-clamp-1 w-full">
           {title?.length ? title : 'New Blog'}
@@ -158,7 +166,7 @@ const BlogEditor = () => {
       <AnimationWrapper>
         <section>
           <div className="mx-auto max-w-[900px] w-full">
-            <div className="relative aspect-video bg-white border-4 border-grey hover:opacity-80">
+            <div className="relative aspect-square bg-black border-4 border-grey hover:opacity-80">
               <label htmlFor="uploadBanner">
                 <img
                   src={banner || defaultBanner}
@@ -183,7 +191,6 @@ const BlogEditor = () => {
               onChange={handleTitleChange}
             ></textarea>
             <hr className="w-full opacity-10 my-5" />
-            {/* Here's the correct way: use a ref to the actual DOM node */}
             <div ref={editorContainerRef} className="font-gelasio"></div>
           </div>
         </section>

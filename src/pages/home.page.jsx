@@ -1,10 +1,14 @@
 import { Link } from 'react-router-dom';
 import AnimationWrapper from '../common/page-animation';
-import InPageNavigation from '../components/inpage-navigation.component';
 import { useState, useEffect, useContext } from 'react';
-import { fetchBlogsByUser } from '../common/gun';
+import { fetchBlogsByUser, fetchBlogsByCategory } from '../common/gun';
 import { UserContext } from '../App';
+import { AdminContext } from '../common/AdminContext';
 import { TrendingBlogs } from '../components/trending-blogs.component';
+import googleImage from '../imgs/google.png'; // Import the image
+import StoriesComponent from '../components/StoriesComponent'; // Import the Stories component
+
+const normalized = (str) => (str || '').trim().toLowerCase();
 
 const HomePage = () => {
   const trendingSort = (a, b) => {
@@ -15,170 +19,192 @@ const HomePage = () => {
   };
 
   const [blogs, setBlogs] = useState([]);
-  const { userAuth } = useContext(UserContext);
   const [selectedCategory, setSelectedCategory] = useState('');
+  const { userAuth } = useContext(UserContext);
+  const { isAdmin } = useContext(AdminContext); // Check if the user is an admin
 
-  let categories = [
-    'Business',
-    'self development',
-    'resistance',
-    'self soverignity',
-    'finance',
+  // Hardcoded categories
+  const categories = [
+    'All 🏠 הכל',
+    'Imported 🌍 מיובא',
+    'Top Shelf 🌟 מדף עליון',
+    'Top Smalls 💎 קטנים טופ',
+    'Boutique Smalls 🏷️ קטנים בוטיק',
+    'Bits Premium ✨ ביטס פרימיום',
+    'Greenhouse Premium 🌱 חממה פרימיום',
+    'Budget Friendly 💰 ידידותי לתקציב',
+    'Hash 🍫 חשישים ',
+    'Dabs 🍯 דאבים ',
+    'Vapes 💨 אידוי',
+    'Oils 🧴 שמני ״בליעה״',
+    'Edibles 🍬 אכילים',
   ];
 
-  const uniqueBlogs = [];
-  const seen = {};
-  for (let blog of blogs) {
-    if (blog && blog.blog_id && !seen[blog.blog_id]) {
-      uniqueBlogs.push(blog);
-      seen[blog.blog_id] = true;
-    }
-  }
-
-  const username = 'onxofficial';
-
   useEffect(() => {
-    const loadedBlogs = {};
-    setBlogs([]); // Reset on mount
-
-    fetchBlogsByUser(username, (blog) => {
-      if (!blog || !blog.blog_id || loadedBlogs[blog.blog_id]) {
-        return;
-      }
-      loadedBlogs[blog.blog_id] = true;
-      setBlogs((prev) => [...prev, blog]);
+    console.log('Fetching blogs for category:', selectedCategory || 'All');
+    setBlogs([]);
+    const fetchFunc = selectedCategory
+      ? fetchBlogsByCategory
+      : fetchBlogsByUser;
+    fetchFunc(selectedCategory || 'All', (blog) => {
+      setBlogs((prev) => {
+        const seen = new Set(prev.map((b) => b.blog_id));
+        if (seen.has(blog.blog_id)) return prev;
+        return [...prev, blog];
+      });
     });
-  }, [username]);
+  }, [selectedCategory]);
 
-  const trendingBlogs = uniqueBlogs.slice().sort(trendingSort).slice(0, 5);
   const filteredBlogs = selectedCategory
-    ? uniqueBlogs.filter((blog) => blog.category === selectedCategory)
-    : uniqueBlogs;
+    ? blogs.filter(
+        (blog) => normalized(blog.category) === normalized(selectedCategory)
+      )
+    : blogs;
+
+  const trendingBlogs = filteredBlogs.slice().sort(trendingSort).slice(0, 5);
 
   return (
     <AnimationWrapper>
-      <section className="h-container flex justify-center gap-10">
-        <div className="w-full">
-          <InPageNavigation
-            routes={['home', 'trending']}
-            defaultHidden={['trending']}
-          >
-            <AnimationWrapper>
-              <div>
-                {uniqueBlogs.length === 0 ? (
-                  <p>No blogs yet.</p>
-                ) : (
-                  uniqueBlogs.sort(trendingSort).map((blog) => (
-                    <Link
-                      key={blog.blog_id}
-                      to={`/blog/${blog.blog_id}`}
-                      className="block w-full mb-8 border-b border-grey pb-6 transition hover:bg-gray-50 rounded-xl group"
-                      style={{ textDecoration: 'none' }}
-                    >
-                      <div className="flex justify-between items-start gap-6">
-                        {/* Left: Blog Content */}
-                        <div className="flex-1 min-w-0">
-                          {/* Top: Avatar, Username, Date */}
-                          <div className="flex items-center gap-2 text-sm text-gray-500 mb-2">
-                            <img
-                              src={
-                                blog.authorProfileImg || '/default-avatar.png'
-                              }
-                              alt="Profile"
-                              className="w-6 h-6 rounded-full"
-                            />
-                            <span className="font-semibold">
-                              @{blog.authorUsername || 'unknown'}
-                            </span>
-                            <span className="mx-2">•</span>
-                            <span>
-                              {new Date(blog.createdAt).toLocaleDateString()}
-                            </span>
-                          </div>
-                          {/* Blog Title */}
-                          <h2 className="text-xl font-semibold group-hover:underline mb-1">
-                            {blog.title}
-                          </h2>
-                          {/* Blog Description */}
-                          <p className="text-gray-700 text-base mb-2 line-clamp-2">
-                            {blog.des}
-                          </p>
-                          {/* Tags */}
-                          <div className="flex flex-wrap gap-2 mb-3">
-                            {Array.isArray(blog.tags) &&
-                              blog.tags.length > 0 &&
-                              blog.tags.map((tag, i) => (
-                                <span
-                                  key={`${blog.blog_id}-${tag}-${i}`}
-                                  className="bg-gray-100 text-gray-800 px-3 py-1 rounded-full text-xs font-medium btn-light"
-                                >
-                                  {tag}
-                                </span>
-                              ))}
-                          </div>
-                          {/* Likes */}
-                          <div className="flex items-center gap-2 text-gray-500 text-sm">
-                            <i className="fi fi-rr-heart"></i>{' '}
-                            {blog.activity?.total_likes || 0}
-                          </div>
-                        </div>
-                        {/* Right: Blog Banner */}
-                        <div className="w-[100px] h-[100px] flex-shrink-0 rounded-lg bg-gray-200 overflow-hidden border border-gray-200">
-                          {blog.banner ? (
-                            <img
-                              src={blog.banner}
-                              alt={blog.title}
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center text-gray-400">
-                              <span>Blog Banner</span>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </Link>
-                  ))
-                )}
-              </div>
-            </AnimationWrapper>
-            <h1 className="font-medium text-xl">Trending Blogs Here</h1>
-          </InPageNavigation>
-          {/* Mobile Trending Section */}
-          <div className="md:hidden py-8">
-            <TrendingBlogs blogs={trendingBlogs} />
+      <section className="h-container flex flex-col items-center gap-10">
+        {/* Admin Options */}
+        {isAdmin && (
+          <div className="w-full flex justify-end px-4">
+            <Link
+              to="/editor"
+              className="btn-dark px-4 py-2 rounded-full text-sm"
+            >
+              Add New Post
+            </Link>
           </div>
+        )}
+        {/* Instagram-Style Stories Component */}
+        <div className="w-full px-4">
+          <StoriesComponent />
+        </div>
+        {/* Instagram-Style Category Tabs */}
+        <div className="flex gap-6 overflow-x-auto py-4 px-2 w-full">
+          {categories.map((category, index) => (
+            <div
+              key={index}
+              className="flex flex-col items-center cursor-pointer"
+              onClick={() =>
+                setSelectedCategory(category === 'All' ? '' : category)
+              }
+            >
+              <div
+                className={`w-16 h-16 rounded-lg border-4 ${
+                  selectedCategory === category
+                    ? 'border-blue-500'
+                    : 'border-gray-300'
+                } overflow-hidden`}
+              >
+                <img
+                  src={googleImage}
+                  alt={category}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <p
+                className={`text-sm mt-2 ${
+                  selectedCategory === category
+                    ? 'text-blue-500 font-semibold'
+                    : 'text-gray-700'
+                } text-center`}
+              >
+                {category.split('–')[0].trim()}{' '}
+                {/* Display only the emoji and title */}
+              </p>
+            </div>
+          ))}
         </div>
 
-        {/* Desktop Sidebar Trending */}
-        <div className="hidden md:block min-w-[320px] max-w-[420px] border-l border-grey pl-8 pt-3">
-          <div className="flex flex-col gap-10">
-            <h1 className="font-medium text-xl mb-8">
-              Stories from all interests
-            </h1>
-
-            <p className="text-dark-grey mb-2 mt-9">Category</p>
-            <div className="flex gap-3 flex-wrap">
-              {categories.map((category, i) => (
-                <button
-                  className={`tag ${
-                    selectedCategory === category
-                      ? 'btn-dark bg-twitter'
-                      : 'btn-light'
-                  }`}
-                  key={i}
-                  onClick={() =>
-                    setSelectedCategory((prev) =>
-                      prev === category ? '' : category
-                    )
-                  }
+        {/* Main Content */}
+        <div className="w-full flex flex-col gap-10">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredBlogs.length === 0 ? (
+              <p className="text-gray-500 text-center col-span-full">
+                No blogs yet.
+              </p>
+            ) : (
+              filteredBlogs.sort(trendingSort).map((blog) => (
+                <Link
+                  key={blog.blog_id}
+                  to={`/blog/${blog.blog_id}`}
+                  className="block bg-black shadow-md rounded-lg overflow-hidden hover:shadow-lg transition-all"
                 >
-                  {category}
-                </button>
+                  <div className="relative w-full h-48 bg-gray-200">
+                    {blog.banner ? (
+                      <img
+                        src={
+                          Array.isArray(blog.banner)
+                            ? blog.banner[0]?.url || blog.banner[0]
+                            : blog.banner?.url || blog.banner
+                        }
+                        alt={blog.title}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-gray-400">
+                        <span>No Banner</span>
+                      </div>
+                    )}
+                  </div>
+                  <div className="p-4">
+                    <h2 className="text-lg font-semibold mb-2 line-clamp-2">
+                      {blog.title}
+                    </h2>
+                    <p className="text-gray-600 text-sm mb-4 line-clamp-3">
+                      {blog.des}
+                    </p>
+                    <div className="flex items-center gap-2 text-gray-500 text-sm">
+                      <i className="fi fi-rr-heart"></i>{' '}
+                      {blog.activity?.total_likes || 0}
+                    </div>
+                  </div>
+                </Link>
+              ))
+            )}
+          </div>
+
+          {/* Trending Section */}
+          <div className="w-full">
+            <h1 className="font-medium text-xl mb-4">Trending Blogs</h1>
+            <div className="flex gap-4 overflow-x-auto">
+              {trendingBlogs.map((blog) => (
+                <Link
+                  key={blog.blog_id}
+                  to={`/blog/${blog.blog_id}`}
+                  className="block bg-black shadow-md rounded-lg overflow-hidden hover:shadow-lg transition-all w-64 flex-shrink-0"
+                >
+                  <div className="relative w-full h-32 bg-gray-200">
+                    {blog.banner ? (
+                      <img
+                        src={
+                          Array.isArray(blog.banner)
+                            ? blog.banner[0]?.url || blog.banner[0]
+                            : blog.banner?.url || blog.banner
+                        }
+                        alt={blog.title}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-gray-400">
+                        <span>No Banner</span>
+                      </div>
+                    )}
+                  </div>
+                  <div className="p-4">
+                    <h2 className="text-sm font-semibold mb-1 line-clamp-2">
+                      {blog.title}
+                    </h2>
+                    <div className="flex items-center gap-2 text-gray-500 text-xs">
+                      <i className="fi fi-rr-heart"></i>{' '}
+                      {blog.activity?.total_likes || 0}
+                    </div>
+                  </div>
+                </Link>
               ))}
             </div>
-
-            <TrendingBlogs blogs={trendingBlogs} />
           </div>
         </div>
       </section>

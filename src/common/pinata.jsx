@@ -12,7 +12,7 @@ export const uploadImageToPinata = async (file) => {
         maxBodyLength: Infinity,
         headers: {
           'Content-Type': 'multipart/form-data',
-          Authorization: import.meta.env.VITE_PINATA_JWT,
+          Authorization: import.meta.env.VITE_PINATA_JWT || '', // Optional for now
         },
       }
     );
