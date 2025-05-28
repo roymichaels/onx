@@ -36,12 +36,13 @@ const Stories = ({ isAdmin }) => {
   const [currentStory, setCurrentStory] = useState(null);
 
   useEffect(() => {
-    setStories([]);
+    const seen = new Set();
+    const loadedStories = [];
 
     gun
       .get('FeedStories')
       .map()
-      .once((story, storyId) => {
+      .once((story) => {
         if (
           !story ||
           typeof story !== 'object' ||
@@ -49,15 +50,21 @@ const Stories = ({ isAdmin }) => {
           !story.id ||
           !story.mediaUrl
         ) {
-          gun.get('FeedStories').get(storyId).put(null); // Clean invalid
           return;
         }
 
-        setStories((prev) => {
-          const alreadyExists = prev.some((s) => s.id === story.id);
-          return alreadyExists ? prev : [...prev, story];
-        });
+        if (!seen.has(story.id)) {
+          seen.add(story.id);
+          loadedStories.push(story);
+        }
       });
+
+    setTimeout(() => {
+      const sorted = loadedStories.sort(
+        (a, b) => new Date(b.timestamp) - new Date(a.timestamp)
+      );
+      setStories(sorted);
+    }, 400); // slight delay to batch incoming .once() calls
   }, []);
 
   const handleUploadStory = async (e) => {
@@ -101,7 +108,6 @@ const Stories = ({ isAdmin }) => {
           if (ack.err) {
             toast.error('Upload failed');
           } else {
-            setStories((prev) => [...prev, newStory]);
             toast.success('Story uploaded');
           }
         });

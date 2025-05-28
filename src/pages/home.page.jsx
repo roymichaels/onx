@@ -1,9 +1,8 @@
 import { Link } from 'react-router-dom';
 import AnimationWrapper from '../common/page-animation';
 import { useState, useEffect, useContext } from 'react';
-import { fetchBlogsByUser } from '../common/gun';
+import { fetchBlogsByUser, gun, user } from '../common/gun';
 import { UserContext } from '../App';
-import { gun } from '../common/gun';
 import { toast } from 'react-hot-toast';
 import Stories from '../components/StoriesComponent';
 import CategorySelector from '../components/CategorySelector';
@@ -76,11 +75,12 @@ const HomePage = () => {
         )
       : blogs;
 
-  const handleDelete = (blog_id, authorPub) => {
+  const handleDelete = async (blog_id) => {
+    if (!user.is?.pub) return alert('Not authenticated');
     if (!window.confirm('Are you sure you want to delete this post?')) return;
 
     const blogRef = gun.get(`blog/${blog_id}`);
-    const userPostsRef = gun.get(`user/${authorPub}/posts`);
+    const userPostsRef = gun.get(`user/${user.is.pub}/posts`);
 
     userPostsRef.map().once((data, key) => {
       if (data?.blog_id === blog_id) {
@@ -100,7 +100,7 @@ const HomePage = () => {
     blogRef.put(null);
 
     setBlogs((prev) => prev.filter((b) => b.blog_id !== blog_id));
-    toast.success('Post deleted successfully');
+    toast.success('Post deleted');
   };
 
   return (
@@ -173,8 +173,8 @@ const HomePage = () => {
 
                   {isAdmin && (
                     <button
-                      onClick={() => handleDelete(blog.blog_id, blog.authorPub)}
-                      className="absolute top-2 right-2 text-xs bg-red-500 text-red font-bold px-2 py-1 rounded hover:bg-red-600 btn-light"
+                      onClick={() => handleDelete(blog.blog_id)}
+                      className="absolute top-2 right-2 text-xs bg-red-500 text-white px-2 py-1 rounded hover:bg-red-600"
                     >
                       <i className="fi fi-rr-trash font-bold "></i>
                     </button>

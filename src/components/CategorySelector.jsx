@@ -105,7 +105,7 @@ const CategorySelector = ({
 
   return (
     <>
-      <div className="flex gap-6 overflow-x-auto py-4 px-2 w-full">
+      <div className="flex gap-6 overflow-x-auto py-8 px-2 w-full">
         {isAdmin && (
           <div
             className="flex flex-col items-center cursor-pointer"
@@ -171,7 +171,7 @@ const CategorySelector = ({
 
       {isModalOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black bg-opacity-50 flex justify-center items-center"
+          className="fixed  inset-0 z-50 bg-black bg-opacity-50 flex justify-center items-center"
           onClick={() => setIsModalOpen(false)}
         >
           <div
