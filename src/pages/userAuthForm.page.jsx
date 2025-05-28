@@ -145,7 +145,7 @@ const UserAuthForm = ({ type }) => {
           onSubmit={handleSubmit}
         >
           <h1 className="text-4xl font-gelasio capitalize text-center mb-24">
-            {type === 'sign-in' ? 'Welcome back' : 'Join us today'}
+            {type === 'sign-in' ? 'ברוך הבא' : 'הצטרף אלינו היום'}
           </h1>
 
           <InputBox
@@ -169,16 +169,22 @@ const UserAuthForm = ({ type }) => {
 
           {type === 'sign-in' ? (
             <p className="mt-6 text-dark-grey text-xl text-center">
-              Don't have an account?
-              <Link to="/signup" className="underline text-black text-xl ml-1">
-                Join us today
+              אין לך משתמש?
+              <Link
+                to="/signup"
+                className="mr-2 underline text-black text-xl ml-1"
+              >
+                הצטרף אלינו היום
               </Link>
             </p>
           ) : (
             <p className="mt-6 text-dark-grey text-xl text-center">
-              Already a member?
-              <Link to="/signin" className="underline text-black text-xl ml-1">
-                Sign in here.
+              כבר נרשמת?
+              <Link
+                to="/signin"
+                className="underline mr-2 text-black text-xl ml-1"
+              >
+                לחץ להתחברות
               </Link>
             </p>
           )}

@@ -31,7 +31,7 @@ const UserNavigationPanel = () => {
       className="absolute right-0 z-50 "
       transition={{ duration: 0.2 }}
     >
-      <div className="bg-black absolute right-0 border border-grey w-60 duration-200 ">
+      <div className="bg-white absolute right-0 border border-grey w-60 duration-200 ">
         {/* <Link to="/editor" className="flex gap-2 link md:hidden pl-8 py-4">
           <i className="fi fi-rr-file-edit"></i>
           <p>Write</p>
@@ -51,7 +51,9 @@ const UserNavigationPanel = () => {
           onClick={signOutUser}
           className="text-left p-4 hover:bg-grey w-full pl-8 py-4"
         >
-          <h1 className="font-bold text-xl mb-1 text-white">Sign Out</h1>
+          <h1 className="font-bold text-xl mb-1 text-black hover:text-red">
+            Sign Out
+          </h1>
           <p className="text-dark-grey">@{username}</p>
         </button>
       </div>

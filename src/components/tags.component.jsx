@@ -31,7 +31,7 @@ const Tag = ({ tag, tagIndex }) => {
     setBlog({ ...blog, tags });
   };
   return (
-    <div className="relative p-2 mt-2 mr-2 px-5 bg-black rounded-full inline-block hover:bg-opacity-50 pr-10">
+    <div className="relative p-2 mt-2 mr-2 px-5 bg-white rounded-full inline-block hover:bg-opacity-50 pr-10">
       <p className="outline-none" onClick={addEditable}>
         {tag}
       </p>

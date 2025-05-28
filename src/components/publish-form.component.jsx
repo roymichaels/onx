@@ -7,11 +7,13 @@ import { EditorContext } from '../pages/editor.pages';
 import Tag from './tags.component';
 import { gun, user } from '../common/gun';
 import CategorySelector from './CategorySelector';
+import axios from 'axios';
 
 const PublishForm = () => {
   const navigate = useNavigate();
   const characterLimit = 200;
   const tagLimit = 10;
+
   const {
     blog,
     blog: {
@@ -27,30 +29,37 @@ const PublishForm = () => {
     setBlog,
   } = useContext(EditorContext);
 
-  // Categories with keys and display strings
-  const categories = [
-    { key: 'all', display: 'All 🏠 הכל' },
-    { key: 'imported', display: 'Imported 🌍 מיובא' },
-    { key: 'top_shelf', display: 'Top Shelf 🌟 מדף עליון' },
-    { key: 'top_smalls', display: 'Top Smalls 💎 קטנים טופ' },
-    { key: 'boutique_smalls', display: 'Boutique Smalls 🏷️ קטנים בוטיק' },
-    { key: 'bits_premium', display: 'Bits Premium ✨ ביטס פרימיום' },
-    {
-      key: 'greenhouse_premium',
-      display: 'Greenhouse Premium 🌱 חממה פרימיום',
-    },
-    { key: 'budget_friendly', display: 'Budget Friendly 💰 ידידותי לתקציב' },
-    { key: 'hash', display: 'Hash 🍫 חשישים' },
-    { key: 'dabs', display: 'Dabs 🍯 דאבים' },
-    { key: 'vapes', display: 'Vapes 💨 אידוי' },
-    { key: 'oils', display: 'Oils 🧴 שמני ״בליעה״' },
-    { key: 'edibles', display: 'Edibles 🍬 אכילים' },
-  ];
+  const [categories, setCategories] = useState([]);
+  const [isAdmin, setIsAdmin] = useState(false);
 
-  const handleCloseEvent = () => setEditorState('editor');
+  useEffect(() => {
+    const fetchCategories = () => {
+      gun
+        .get('categories')
+        .map()
+        .once((category) => {
+          if (category) {
+            setCategories((prev) => [...prev, category]);
+          }
+        });
+    };
+
+    user.get('alias').once((alias) => {
+      const ADMIN_USERNAMES = (import.meta.env.VITE_ADMIN_USERNAMES || 'admin')
+        .split(',')
+        .map((username) => username.trim());
+      if (ADMIN_USERNAMES.includes(alias)) {
+        setIsAdmin(true);
+      }
+    });
+
+    fetchCategories();
+  }, []);
+
   const handleBlockTitleChange = (e) =>
     setBlog({ ...blog, title: e.target.value });
   const handleBlockDesChange = (e) => setBlog({ ...blog, des: e.target.value });
+
   const handleTitleKeyDown = (e) => {
     if (e.keyCode === 13) e.preventDefault();
   };
@@ -58,14 +67,46 @@ const PublishForm = () => {
   const handleKeyDown = (e) => {
     if (e.keyCode === 13 || e.keyCode === 188) {
       e.preventDefault();
-      let tag = e.target.value.trim();
+      const tag = e.target.value.trim();
       if (!tag) return (e.target.value = '');
       if (tags.length < tagLimit && !tags.includes(tag)) {
         setBlog({ ...blog, tags: [...tags, tag] });
       } else {
-        toast.error(`You can add maximum ${tagLimit} tags`);
+        toast.error(`You can add a maximum of ${tagLimit} tags.`);
       }
       e.target.value = '';
+    }
+  };
+
+  const handleCreateCategory = async ({ name, image }) => {
+    if (!name || !image) {
+      toast.error('Category name and image are required.');
+      return;
+    }
+
+    try {
+      const formData = new FormData();
+      formData.append('file', image);
+
+      const res = await axios.post(
+        'https://api.pinata.cloud/pinning/pinFileToIPFS',
+        formData,
+        {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+            Authorization: import.meta.env.VITE_PINATA_JWT,
+          },
+        }
+      );
+
+      const imageUrl = `https://gateway.pinata.cloud/ipfs/${res.data.IpfsHash}`;
+      const newCategory = { key: nanoid(), name, imageUrl };
+      gun.get('categories').set(newCategory);
+      setCategories((prev) => [...prev, newCategory]);
+      toast.success('Category created successfully!');
+    } catch (error) {
+      console.error('Error creating category:', error);
+      toast.error('Failed to create category. Please try again.');
     }
   };
 
@@ -77,52 +118,27 @@ const PublishForm = () => {
     const alias = await new Promise((resolve) =>
       user.get('alias').once(resolve)
     );
-    if (!alias || typeof alias !== 'string') {
-      toast.error('Missing or invalid username.');
-      return;
-    }
-    if (!title.trim()) {
-      toast.error('Title is required');
-      return;
-    }
-    if (!banner) {
-      toast.error('Banner is required');
-      return;
-    }
-    if (!des.trim()) {
-      toast.error('Description is required');
-      return;
-    }
-    if (!content?.blocks?.length) {
-      toast.error('Content is required');
-      return;
-    }
-    if (!user.is?.pub) {
-      toast.error('User must be signed in');
-      return;
-    }
+    if (!alias || typeof alias !== 'string')
+      return toast.error('Missing or invalid username.');
+    if (!title.trim()) return toast.error('Title is required');
+    if (!banner) return toast.error('Banner is required');
+    if (!des.trim()) return toast.error('Description is required');
+    if (!content?.blocks?.length) return toast.error('Content is required');
+    if (!user.is?.pub) return toast.error('User must be signed in');
 
     const blogID = nanoid();
     const cleanBlocks = content.blocks.reduce((acc, block, i) => {
       try {
-        if (!block || typeof block !== 'object') {
-          console.warn('Invalid block:', block);
+        if (!block || typeof block !== 'object') return acc;
+        if (typeof block.type !== 'string' || typeof block.data !== 'object')
           return acc;
-        }
-        if (typeof block.type !== 'string' || typeof block.data !== 'object') {
-          console.warn('Invalid block structure:', block);
-          return acc;
-        }
         const newBlock = { ...block, order: i };
         if (block.type === 'image') {
           const fileUrl = block.data.file?.url || block.data.file;
           if (typeof fileUrl === 'string') newBlock.data.file = fileUrl;
-          else {
-            console.warn('Invalid image file URL:', block.data.file);
-            return acc;
-          }
+          else return acc;
         }
-        JSON.stringify(newBlock.data); // Ensure data is serializable
+        JSON.stringify(newBlock.data);
         acc.push(newBlock);
       } catch (error) {
         console.error('Error processing block:', error);
@@ -130,16 +146,10 @@ const PublishForm = () => {
       return acc;
     }, []);
 
-    if (cleanBlocks.length === 0) {
-      toast.error('Nothing valid to publish.');
-      return;
-    }
-
-    if (!category || typeof category !== 'string') {
-      console.warn('Invalid category:', category);
-      toast.error('Invalid category selected.');
-      return;
-    }
+    if (cleanBlocks.length === 0)
+      return toast.error('Nothing valid to publish.');
+    if (!category || typeof category !== 'string')
+      return toast.error('Invalid category selected.');
 
     const blogMeta = {
       blog_id: blogID,
@@ -158,15 +168,10 @@ const PublishForm = () => {
       const blogRef = gun.get(`blog/${blogID}`);
       blogRef.put(blogMeta);
       tags.forEach((tag) => {
-        if (typeof tag !== 'string' || !tag.trim()) {
-          console.warn('Invalid tag:', tag);
-          return;
-        }
+        if (typeof tag !== 'string' || !tag.trim()) return;
         blogRef.get('tags').set(tag);
       });
-      cleanBlocks.forEach((block, i) =>
-        blogRef.get('blocks').get(i.toString()).put(block)
-      );
+      cleanBlocks.forEach((block) => blogRef.get('blocks').set(block));
       const userRef = gun.get(`user/${user.is.pub}`);
       userRef.get('posts').set(blogRef);
       blogRef.get('author').put(userRef);
@@ -185,15 +190,21 @@ const PublishForm = () => {
       <Toaster />
       <button
         className="w-12 h-12 absolute right-[5vw] z-10 top-[5%] lg:top-[10%]"
-        onClick={handleCloseEvent}
+        onClick={() => setEditorState('editor')}
       >
         <i className="fi fi-br-cross"></i>
       </button>
-      <section className="w-screen min-h-screen grid items-center lg:grid-cols-2 py-16 lg:gap-4">
-        <div className="max-w-[550px] center">
+      <section className="w-full min-h-screen flex flex-col items-center px-4 py-12 gap-8 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12">
+        <div className="w-full max-w-[550px]">
           <p className="text-dark-grey mb-1">Preview</p>
-          <div className="w-full aspect-video rounded-lg bg-grey mt-4">
-            {banner && <img src={banner} alt="Banner" />}
+          <div className="w-full max-w-[550px] rounded-lg overflow-hidden border border-gray-200 bg-gray-50">
+            {banner && (
+              <img
+                src={banner}
+                alt="Banner Preview"
+                className="w-full h-auto object-cover"
+              />
+            )}
           </div>
           <h1 className="text-4xl font-medium mt-2 leading-tight line-clamp-2">
             {title}
@@ -201,9 +212,10 @@ const PublishForm = () => {
           <p className="text-dark-grey mb-2 mt-9">Category</p>
           <CategorySelector
             selectedCategory={category}
-            onCategorySelect={handleCategorySelect}
-            categories={categories} // Pass categories with keys and display strings
-          />{' '}
+            setSelectedCategory={handleCategorySelect}
+            categories={categories}
+            isAdmin={true}
+          />
           <p className="font-gelasio text-2xl leading-7 mt-4">{des}</p>
         </div>
 
@@ -239,7 +251,7 @@ const PublishForm = () => {
               <Tag tag={tag} key={i} tagIndex={i} />
             ))}
           </div>
-          <p className="mt-1 mb-4 text-white text-right">
+          <p className="mt-1 mb-4 text-black text-right">
             {tagLimit - tags.length} Tags left
           </p>
           <button onClick={handlePublish} className="btn-dark px-8">

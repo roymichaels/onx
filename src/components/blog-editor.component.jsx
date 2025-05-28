@@ -166,7 +166,7 @@ const BlogEditor = () => {
       <AnimationWrapper>
         <section>
           <div className="mx-auto max-w-[900px] w-full">
-            <div className="relative aspect-square bg-black border-4 border-grey hover:opacity-80">
+            <div className="relative aspect-square bg-white border-4 border-grey hover:opacity-80">
               <label htmlFor="uploadBanner">
                 <img
                   src={banner || defaultBanner}

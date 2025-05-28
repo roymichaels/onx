@@ -19,7 +19,7 @@ const AdminDashboard = () => {
     <div className="admin-dashboard">
       <h1>Welcome, {adminUsername}</h1>
       <button onClick={() => navigate('/admin/posts')}>Manage Posts</button>
-      <button onClick={handleLogout} className="text-white">
+      <button onClick={handleLogout} className="text-black">
         Logout
       </button>
     </div>
