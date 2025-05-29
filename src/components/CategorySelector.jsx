@@ -85,7 +85,7 @@ const CategorySelector = ({
                     e.stopPropagation();
                     openModal(cat);
                   }}
-                  className="absolute top-1 right-1 text-white shadow text-xs sm:block hidden group-hover:block"
+                  className="absolute top-1 right-1 text-white shadow text-xs sm:block  group-hover:block"
                 >
                   <i className="fi-rr-edit"></i>
                 </button>
