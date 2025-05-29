@@ -109,7 +109,7 @@ const CategoryModal = ({ isOpen, onClose, category, isEditMode }) => {
             />
           ) : (
             <div className="flex items-center justify-center h-full text-gray-400">
-              Upload Image
+              <i className="fi fi-rr-image text-3xl"></i>
             </div>
           )}
           <input

@@ -161,7 +161,7 @@ const BlogEditModal = ({ blog = {}, onClose, onSave }) => {
               />
             ) : (
               <div className="flex items-center justify-center h-full text-gray-400">
-                Upload Banner
+                <i className="fi fi-rr-image text-3xl"></i>
               </div>
             )}
             <input
