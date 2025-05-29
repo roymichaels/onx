@@ -40,13 +40,15 @@ const UserAuthForm = ({ type }) => {
     if (!form) return toast.error('Form is not mounted properly.');
 
     const formData = new FormData(form);
-    const username = formData.get('username');
+    const rawUsername = formData.get('username');
     const password = formData.get('password');
 
-    if (!username || username.length < 3)
+    if (!rawUsername || rawUsername.length < 3)
       return toast.error('Username must be at least 3 characters');
     if (!password || password.length < 6)
       return toast.error('Password must be at least 6 characters');
+
+    const username = rawUsername.toLowerCase(); // ✅ Normalize here
 
     // --- SIGN UP ---
     if (type === 'sign-up') {
@@ -61,7 +63,7 @@ const UserAuthForm = ({ type }) => {
           if (authAck.err) return toast.error(authAck.err);
 
           const profile_img = generateProfileImageURL();
-          // Save username and alias to profile and alias nodes
+
           user.get('alias').put(username, (aliasAck) => {
             if (aliasAck.err) {
               toast.error('Failed to save alias. Please try again.');
@@ -82,7 +84,6 @@ const UserAuthForm = ({ type }) => {
                   return;
                 }
 
-                // Fetch alias directly from Gun
                 user.get('alias').once((alias) => {
                   const finalUsername = alias || user.is.alias || username;
                   const profile = {
@@ -107,7 +108,6 @@ const UserAuthForm = ({ type }) => {
       user.auth(username, password, (ack) => {
         if (ack.err) return toast.error('Invalid username or password');
 
-        // Fetch profile data from Gun
         user.get('profile_img').once((profile_img) => {
           user.get('alias').once((alias) => {
             const finalUsername = alias || user.is.alias || username;
@@ -116,7 +116,6 @@ const UserAuthForm = ({ type }) => {
               return;
             }
 
-            // Save to session/context
             const profile = {
               username: finalUsername,
               access_token: user.is.pub,

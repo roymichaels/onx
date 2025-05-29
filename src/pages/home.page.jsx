@@ -52,7 +52,7 @@ const HomePage = () => {
   }, []);
 
   useEffect(() => {
-    fetchBlogsByUser('TheCongress', (blog) => {
+    fetchBlogsByUser('thecongress', (blog) => {
       setBlogs((prev) => {
         const exists = prev.some((b) => b.blog_id === blog.blog_id);
         return exists ? prev : [...prev, blog];
