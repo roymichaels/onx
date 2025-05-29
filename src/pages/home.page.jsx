@@ -9,14 +9,20 @@ import CategorySelector from '../components/CategorySelector';
 
 const normalized = (str) => (str || '').trim().toLowerCase();
 
-const HomePage = () => {
-  const trendingSort = (a, b) => {
-    const likesA = a.activity?.total_likes || 0;
-    const likesB = b.activity?.total_likes || 0;
-    if (likesB !== likesA) return likesB - likesA;
-    return new Date(b.createdAt) - new Date(a.createdAt);
-  };
+const formatRelativeTime = (dateString) => {
+  const now = new Date();
+  const date = new Date(dateString);
+  const diff = (now - date) / 1000;
 
+  if (diff < 60) return 'Just now';
+  if (diff < 3600) return `${Math.floor(diff / 60)} min ago`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+  if (diff < 604800) return `${Math.floor(diff / 86400)}d ago`;
+
+  return date.toLocaleDateString();
+};
+
+const HomePage = () => {
   const [blogs, setBlogs] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('');
   const [isAdmin, setIsAdmin] = useState(false);
@@ -68,12 +74,13 @@ const HomePage = () => {
       });
   }, []);
 
-  const filteredBlogs =
-    selectedCategory && selectedCategory !== 'all'
+  const filteredBlogs = [
+    ...(selectedCategory && selectedCategory !== 'all'
       ? blogs.filter(
           (blog) => normalized(blog.category) === normalized(selectedCategory)
         )
-      : blogs;
+      : blogs),
+  ].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)); // newest first
 
   const handleDelete = async (blog_id) => {
     if (!user.is?.pub) return alert('Not authenticated');
@@ -151,11 +158,14 @@ const HomePage = () => {
                       )}
                     </div>
                     <div className="p-4">
-                      <h2 className="text-lg font-semibold mb-2 line-clamp-2">
+                      <h2 className="text-lg font-semibold mb-1 line-clamp-2">
                         {blog.title}
                       </h2>
-                      <p className="text-gray-600 text-sm mb-4 line-clamp-3">
+                      <p className="text-gray-600 text-sm mb-2 line-clamp-3">
                         {blog.des}
+                      </p>
+                      <p className="text-xs text-gray-400 mb-2">
+                        {formatRelativeTime(blog.createdAt)}
                       </p>
                       <div className="flex flex-wrap gap-2 text-xs text-gray-500">
                         {Array.isArray(blog.tags) &&
