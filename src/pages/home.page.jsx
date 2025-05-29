@@ -6,6 +6,8 @@ import { UserContext } from '../App';
 import { toast } from 'react-hot-toast';
 import Stories from '../components/StoriesComponent';
 import CategorySelector from '../components/CategorySelector';
+import BlogEditModal from '../components/BlogEditModal';
+import { Menu } from '@headlessui/react';
 
 const normalized = (str) => (str || '').trim().toLowerCase();
 
@@ -23,6 +25,10 @@ const formatRelativeTime = (dateString) => {
 };
 
 const HomePage = () => {
+  const [isPricingOpen, setIsPricingOpen] = useState(false);
+  const [pricing, setPricing] = useState([]);
+
+  const [editBlog, setEditBlog] = useState(null);
   const [blogs, setBlogs] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('');
   const [isAdmin, setIsAdmin] = useState(false);
@@ -50,7 +56,33 @@ const HomePage = () => {
         setIsAdmin(ADMIN_USERNAMES.includes(normalizedAlias));
       });
   }, []);
+  const handleDelete = async (blog_id) => {
+    if (!user.is?.pub) return alert('Not authenticated');
+    if (!window.confirm('Are you sure you want to delete this post?')) return;
 
+    const blogRef = gun.get(`blog/${blog_id}`);
+    const userPostsRef = gun.get(`user/${user.is.pub}/posts`);
+
+    userPostsRef.map().once((data, key) => {
+      if (data?.blog_id === blog_id) {
+        userPostsRef.get(key).put(null);
+      }
+    });
+
+    blogRef
+      .get('blocks')
+      .map()
+      .once((_, key) => blogRef.get('blocks').get(key).put(null));
+    blogRef
+      .get('tags')
+      .map()
+      .once((_, key) => blogRef.get('tags').get(key).put(null));
+    blogRef.get('author').put(null);
+    blogRef.put(null);
+
+    setBlogs((prev) => prev.filter((b) => b.blog_id !== blog_id));
+    toast.success('Post deleted');
+  };
   useEffect(() => {
     fetchBlogsByUser('thecongress', (blog) => {
       setBlogs((prev) => {
@@ -80,139 +112,236 @@ const HomePage = () => {
           (blog) => normalized(blog.category) === normalized(selectedCategory)
         )
       : blogs),
-  ].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)); // newest first
-
-  const handleDelete = async (blog_id) => {
-    if (!user.is?.pub) return alert('Not authenticated');
-    if (!window.confirm('Are you sure you want to delete this post?')) return;
-
-    const blogRef = gun.get(`blog/${blog_id}`);
-    const userPostsRef = gun.get(`user/${user.is.pub}/posts`);
-
-    userPostsRef.map().once((data, key) => {
-      if (data?.blog_id === blog_id) {
-        userPostsRef.get(key).put(null);
-      }
-    });
-
-    blogRef
-      .get('blocks')
-      .map()
-      .once((_, key) => blogRef.get('blocks').get(key).put(null));
-    blogRef
-      .get('tags')
-      .map()
-      .once((_, key) => blogRef.get('tags').get(key).put(null));
-    blogRef.get('author').put(null);
-    blogRef.put(null);
-
-    setBlogs((prev) => prev.filter((b) => b.blog_id !== blog_id));
-    toast.success('Post deleted');
-  };
+  ].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
   return (
-    <AnimationWrapper>
-      <section className="h-container flex flex-col items-center gap-10">
-        <div className="flex gap-6 overflow-x-auto py-4 px-2 w-full">
-          <Stories isAdmin={isAdmin} />
-        </div>
+    <>
+      <AnimationWrapper>
+        <section className="h-container flex flex-col items-center gap-10">
+          <div className="flex gap-6 overflow-x-auto py-4 px-2 w-full">
+            <Stories isAdmin={isAdmin} />
+          </div>
 
-        <h2 className="text-2xl font-semibold -mb-4 mt-2 px-2 w-full">
-          Categories
-        </h2>
-        <CategorySelector
-          selectedCategory={selectedCategory}
-          setSelectedCategory={setSelectedCategory}
-          categories={categories}
-          isAdmin={isAdmin}
-        />
+          <h2 className="text-2xl font-semibold -mb-4 mt-2 px-2 w-full">
+            Categories
+          </h2>
+          <CategorySelector
+            selectedCategory={selectedCategory}
+            setSelectedCategory={setSelectedCategory}
+            categories={categories}
+            isAdmin={isAdmin}
+          />
 
-        <div className="w-full flex flex-col gap-10">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredBlogs.length === 0 ? (
-              <p className="text-gray-500 text-center col-span-full">
-                No posts yet.
-              </p>
-            ) : (
-              filteredBlogs.map((blog) => (
-                <div
-                  key={blog.blog_id}
-                  className="relative bg-white shadow-md rounded-lg overflow-hidden hover:shadow-lg transition-all"
-                >
-                  <Link to={`/blog/${blog.blog_id}`}>
-                    <div className="relative w-full h-48 bg-gray-200">
-                      {blog.banner ? (
-                        <img
-                          src={
-                            Array.isArray(blog.banner)
-                              ? blog.banner[0]?.url || blog.banner[0]
-                              : blog.banner?.url || blog.banner
-                          }
-                          alt={blog.title}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-gray-400">
-                          <span>No Banner</span>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="p-4 flex flex-col gap-1">
-                      {/* Category */}
-                      {blog.category && (
-                        <span className="text-xs text-gray-500 uppercase font-semibold tracking-wide">
-                          {blog.category}
-                        </span>
-                      )}
-
-                      {/* Title */}
-                      <h2 className="text-lg font-semibold leading-tight line-clamp-2">
-                        {blog.title}
-                      </h2>
-
-                      {/* Description */}
-                      {blog.des && (
-                        <p className="text-gray-600 text-sm line-clamp-3">
-                          {blog.des}
-                        </p>
-                      )}
-
-                      {/* Tags */}
-                      <div className="flex flex-wrap gap-1 mt-1 text-xs text-gray-500">
-                        {Array.isArray(blog.tags) &&
-                          blog.tags.map((tag, i) => (
-                            <span
-                              key={i}
-                              className="bg-gray-100 px-2 py-1 rounded-full text-gray-700"
-                            >
-                              #{tag}
-                            </span>
-                          ))}
+          <div className="w-full flex flex-col gap-10">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {filteredBlogs.length === 0 ? (
+                <p className="text-gray-500 text-center col-span-full">
+                  No posts yet.
+                </p>
+              ) : (
+                filteredBlogs.map((blog) => (
+                  <div
+                    key={blog.blog_id}
+                    className="relative bg-white shadow-md rounded-lg overflow-hidden hover:shadow-lg transition-all"
+                  >
+                    <Link to={`/blog/${blog.blog_id}`}>
+                      <div className="relative w-full h-48 bg-gray-200">
+                        {blog.banner ? (
+                          <img
+                            src={
+                              Array.isArray(blog.banner)
+                                ? blog.banner[0]?.url || blog.banner[0]
+                                : blog.banner?.url || blog.banner
+                            }
+                            alt={blog.title}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-gray-400">
+                            <span>No Banner</span>
+                          </div>
+                        )}
                       </div>
 
-                      {/* Relative Time */}
-                      <p className="text-xs text-gray-400 mt-2">
-                        {formatRelativeTime(blog.createdAt)}
-                      </p>
-                    </div>
-                  </Link>
+                      <div className="p-4 flex flex-col gap-1">
+                        {blog.category && (
+                          <span className="text-xs text-gray-500 uppercase font-semibold tracking-wide">
+                            {blog.category}
+                          </span>
+                        )}
 
-                  {isAdmin && (
-                    <button
-                      onClick={() => handleDelete(blog.blog_id)}
-                      className="absolute top-2 right-2 text-xs bg-red-500 text-white px-2 py-1 rounded hover:bg-red-600"
-                    >
-                      <i className="fi fi-rr-trash font-bold "></i>
-                    </button>
-                  )}
-                </div>
-              ))
-            )}
+                        <h2 className="text-lg font-semibold leading-tight line-clamp-2">
+                          {blog.title}
+                        </h2>
+
+                        {blog.des && (
+                          <p className="text-gray-600 text-sm line-clamp-3">
+                            {blog.des}
+                          </p>
+                        )}
+
+                        <div className="flex flex-wrap gap-1 mt-1 text-xs text-gray-500">
+                          {Array.isArray(blog.tags) &&
+                            blog.tags.map((tag, i) => (
+                              <span
+                                key={i}
+                                className="bg-gray-100 px-2 py-1 rounded-full text-gray-700"
+                              >
+                                #{tag}
+                              </span>
+                            ))}
+                        </div>
+
+                        <div className="flex justify-between items-center mt-2">
+                          <p className="text-xs text-gray-400">
+                            {formatRelativeTime(blog.createdAt)}
+                          </p>
+
+                          {blog.category && (
+                            <button
+                              title="View Pricing"
+                              className="text-green-600 hover:text-green-800 text-lg"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                const categoryObj = categories.find(
+                                  (cat) => cat.key === blog.category
+                                );
+                                if (categoryObj) {
+                                  let parsed = [];
+                                  try {
+                                    parsed =
+                                      typeof categoryObj.pricing === 'string'
+                                        ? JSON.parse(categoryObj.pricing)
+                                        : categoryObj.pricing || [];
+                                  } catch (err) {
+                                    toast.error('Invalid pricing format');
+                                    return;
+                                  }
+
+                                  if (parsed.length > 0) {
+                                    setPricing(parsed);
+                                    setIsPricingOpen(true);
+                                  } else {
+                                    toast(
+                                      'No pricing defined for this category'
+                                    );
+                                  }
+                                }
+                              }}
+                            >
+                              <div
+                                className="bg-black rounded-xl m-1 p-1 w-12 h-12 items-center justify-center flex text-white"
+                                onClick={() => setIsPricingOpen(true)}
+                              >
+                                <i className="fi fi-rr-coins text-2xl text-white" />{' '}
+                              </div>
+                              {/* Example from Fontisto or similar */}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </Link>
+
+                    {isAdmin && (
+                      <div className="absolute top-2 right-2 z-10">
+                        <Menu
+                          as="div"
+                          className="relative inline-block text-left"
+                        >
+                          <Menu.Button className="text-white text-xl">
+                            ⋯
+                          </Menu.Button>
+
+                          <Menu.Items className="absolute right-0 mt-2 w-28 origin-top-right bg-white border border-gray-200 divide-y divide-gray-100 rounded-md shadow-lg focus:outline-none z-50">
+                            <div className="px-1 py-1">
+                              <Menu.Item>
+                                {({ active }) => (
+                                  <button
+                                    onClick={() => setEditBlog(blog)}
+                                    className={`${
+                                      active ? 'bg-gray-100' : ''
+                                    } w-full text-left px-3 py-2 text-sm text-gray-700`}
+                                  >
+                                    ✏️ Edit
+                                  </button>
+                                )}
+                              </Menu.Item>
+
+                              <Menu.Item>
+                                {({ active }) => (
+                                  <button
+                                    onClick={() => handleDelete(blog.blog_id)}
+                                    className={`${
+                                      active
+                                        ? 'bg-red-100 text-red-600'
+                                        : 'text-red-500'
+                                    } w-full text-left px-3 py-2 text-sm`}
+                                  >
+                                    ❌ Delete
+                                  </button>
+                                )}
+                              </Menu.Item>
+                            </div>
+                          </Menu.Items>
+                        </Menu>
+                      </div>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
           </div>
-        </div>
-      </section>
-    </AnimationWrapper>
+        </section>
+
+        {editBlog && (
+          <BlogEditModal
+            blog={editBlog}
+            onClose={() => setEditBlog(null)}
+            onSave={(updated) => {
+              setBlogs((prev) =>
+                prev.map((b) => (b.blog_id === updated.blog_id ? updated : b))
+              );
+              setEditBlog(null);
+            }}
+          />
+        )}
+      </AnimationWrapper>
+
+      <AnimationWrapper>
+        {isPricingOpen && (
+          <div
+            className="fixed inset-0 bg-black bg-opacity-50 z-50 flex justify-center items-center"
+            onClick={() => setIsPricingOpen(false)}
+          >
+            <div
+              className="bg-white rounded-lg max-w-md w-full p-6 shadow-lg relative"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                className="absolute top-2 right-2 text-gray-500 hover:text-black"
+                onClick={() => setIsPricingOpen(false)}
+              >
+                <i className="fi fi-rr-cross"></i>
+              </button>
+              <h3 className="text-lg font-semibold mb-4">Pricing Tiers</h3>
+              <ul className="space-y-2">
+                {pricing.map((tier, i) => (
+                  <li
+                    key={i}
+                    className="flex justify-between text-sm border-b py-1"
+                  >
+                    <span>
+                      {tier.from}–{tier.to} pcs
+                    </span>
+                    <span>{tier.price}₪</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        )}
+      </AnimationWrapper>
+    </>
   );
 };
 

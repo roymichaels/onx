@@ -1,4 +1,3 @@
-// ✅ Updated Gun.js utility with real category removal
 import Gun from 'gun/gun';
 import SEA from 'gun/sea.js';
 import 'gun/lib/radix';
@@ -29,13 +28,8 @@ export const removeCategoryFromUser = (pub, category) => {
 
   const ref = gun.get(`user/${pub}/categories`).get(clean);
 
-  // Overwrite with false, then remove
-  ref.put(false); // Gun ignores null but accepts false as a deletion flag
-
-  // Optional: Clear after delay
-  setTimeout(() => {
-    ref.put(null); // Attempt full removal
-  }, 500);
+  ref.put(false); // Mark for deletion
+  setTimeout(() => ref.put(null), 500); // Attempt full removal
 };
 
 export const fetchUserCategories = (pub, callback) => {
@@ -45,6 +39,72 @@ export const fetchUserCategories = (pub, callback) => {
     if (val === true) categories.push(key);
   });
   setTimeout(() => callback(categories), 250);
+};
+// Full GunDB block fetching logic (safe version for fetchBlog function)
+
+export const fetchBlog = async (id, setBlogData) => {
+  const blogRef = gun.get(`blog/${id}`);
+
+  const meta = await new Promise((resolve) => blogRef.once(resolve));
+  if (!meta || typeof meta !== 'object') return;
+
+  const banner = [
+    {
+      url: meta.banner,
+      type: meta.banner?.endsWith('.mp4') ? 'video' : 'image',
+    },
+  ];
+
+  const tags = [];
+  await new Promise((resolve) => {
+    blogRef
+      .get('tags')
+      .map()
+      .once((tag) => {
+        if (tag && typeof tag === 'string' && !tags.includes(tag))
+          tags.push(tag);
+      });
+    setTimeout(resolve, 200);
+  });
+
+  const blocks = [];
+  await new Promise((resolve) => {
+    blogRef
+      .get('blocks')
+      .map()
+      .once(async (block, key) => {
+        if (block && typeof block === 'object') {
+          let data = block.data;
+          if (data && data['#']) {
+            data = await new Promise((r) => gun.get(data['#']).once(r));
+          }
+
+          if (block.type === 'image' && data?.file?.['#']) {
+            const fileData = await new Promise((r) =>
+              gun.get(data.file['#']).once(r)
+            );
+            data = { ...data, file: fileData };
+          }
+
+          blocks.push({
+            type: block.type,
+            data,
+            order: block.order || parseInt(key) || 0,
+            key: key?.toString() || '',
+          });
+        }
+      });
+    setTimeout(resolve, 500);
+  });
+
+  blocks.sort((a, b) => (a.order || 0) - (b.order || 0));
+
+  setBlogData({
+    ...meta,
+    banner,
+    tags,
+    blocks,
+  });
 };
 
 export const fetchAllUserCategories = async (callback) => {
@@ -66,7 +126,6 @@ export const fetchAllUserCategories = async (callback) => {
   setTimeout(() => callback(Array.from(categories)), 500);
 };
 
-// Blog fetchers remain the same
 export const fetchBlogsByCategory = (categoryKey, callback) => {
   const normalizedCategory = (categoryKey || '').trim().toLowerCase();
   gun

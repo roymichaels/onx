@@ -4,8 +4,13 @@ import { useParams, useNavigate } from 'react-router-dom';
 import BlogPostRenderer from './BlogPostRenderer';
 import { UserContext } from '../App';
 import { useAdmin } from '../common/AdminContext';
+import { Menu } from '@headlessui/react';
+import BlogEditModal from './BlogEditModal';
 
 const BlogPostCard = () => {
+  const [pricing, setPricing] = useState([]);
+  const [isPricingOpen, setIsPricingOpen] = useState(false);
+
   const { isAdmin, adminChecked } = useAdmin();
   const alias = user.is?.alias;
   const ENV_ADMIN_USERNAMES = (import.meta.env.VITE_ADMIN_USERNAMES || 'admin')
@@ -25,23 +30,11 @@ const BlogPostCard = () => {
     category: '',
     blocks: [],
   });
-  const [dropdownOpen, setDropdownOpen] = useState(false);
-  const dropdownRef = useRef(null);
   console.log('[admin check]', {
     alias: user.is?.alias,
     isAdmin,
     adminChecked,
   });
-
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setDropdownOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
 
   const handleDelete = () => {
     if (!user.is?.pub) return alert('Not authenticated');
@@ -133,6 +126,22 @@ const BlogPostCard = () => {
         tags,
         blocks,
       });
+
+      // ✅ FIX: Move pricing fetch logic *inside* fetchBlog
+      if (meta?.category) {
+        gun
+          .get('categories')
+          .get(meta.category)
+          .once((catData) => {
+            if (catData?.pricing) {
+              const parsed =
+                typeof catData.pricing === 'string'
+                  ? JSON.parse(catData.pricing)
+                  : catData.pricing;
+              setPricing(parsed || []);
+            }
+          });
+      }
     };
 
     fetchBlog();
@@ -157,6 +166,7 @@ const BlogPostCard = () => {
     day: 'numeric',
     year: 'numeric',
   });
+  const [editBlogData, setEditBlogData] = useState(null);
 
   return (
     <div className="w-full flex justify-center py-8 px-4">
@@ -174,23 +184,42 @@ const BlogPostCard = () => {
             </div>
           </div>
           {adminChecked && isAdminHere && (
-            <div className="relative" ref={dropdownRef}>
-              <button
-                className="text-gray-500 hover:text-black transition"
-                onClick={() => setDropdownOpen(!dropdownOpen)}
-              >
-                <i className="fi fi-rr-menu-dots text-xl"></i>
-              </button>
-              {dropdownOpen && (
-                <div className="absolute right-0 mt-2 bg-white border border-gray-200 rounded-md shadow-md z-50">
-                  <button
-                    onClick={handleDelete}
-                    className="block px-4 py-2 text-red-600 hover:bg-red-100 w-full text-left"
-                  >
-                    Delete
-                  </button>
-                </div>
-              )}
+            <div className="relative z-10">
+              <Menu as="div" className="relative inline-block text-left">
+                <Menu.Button className="text-gray-500 hover:text-black transition">
+                  <i className="fi fi-rr-menu-dots text-xl"></i>
+                </Menu.Button>
+
+                <Menu.Items className="absolute right-0 mt-2 w-28 origin-top-right bg-white border border-gray-200 divide-y divide-gray-100 rounded-md shadow-lg focus:outline-none z-50">
+                  <div className="px-1 py-1">
+                    <Menu.Item>
+                      {({ active }) => (
+                        <button
+                          onClick={() => setEditBlogData(blogData)}
+                          className={`${
+                            active ? 'bg-gray-100' : ''
+                          } w-full text-left px-3 py-2 text-sm text-gray-700`}
+                        >
+                          ✏️ Edit
+                        </button>
+                      )}
+                    </Menu.Item>
+
+                    <Menu.Item>
+                      {({ active }) => (
+                        <button
+                          onClick={handleDelete}
+                          className={`${
+                            active ? 'bg-red-100 text-red-600' : 'text-red-500'
+                          } w-full text-left px-3 py-2 text-sm`}
+                        >
+                          ❌ Delete
+                        </button>
+                      )}
+                    </Menu.Item>
+                  </div>
+                </Menu.Items>
+              </Menu>
             </div>
           )}
         </div>
@@ -224,6 +253,18 @@ const BlogPostCard = () => {
                 {category}
               </span>
             )}
+            {pricing.length > 0 && (
+              <div className="mt-6 flex justify-start">
+                <button
+                  onClick={() => setIsPricingOpen(true)}
+                  className="flex items-center gap-2 px-4 py-2 text-sm text-white bg-black rounded hover:bg-gray-800"
+                >
+                  <i className="fi fi-rr-money-check-edit"></i>
+                  View Pricing
+                </button>
+              </div>
+            )}
+
             {des && <p className="text-gray-600">{des}</p>}
             {tags.length > 0 && (
               <div className="flex flex-wrap gap-2 pt-2">
@@ -251,6 +292,73 @@ const BlogPostCard = () => {
           <div className="px-4 pb-2 text-xs text-gray-400">{formattedDate}</div>
         </div>
       </div>
+      {isPricingOpen && (
+        <div
+          className="fixed inset-0 bg-black bg-opacity-50 z-50 flex justify-center items-center"
+          onClick={() => setIsPricingOpen(false)}
+        >
+          <div
+            className="bg-white rounded-lg max-w-md w-full p-6 shadow-lg relative"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              className="absolute top-2 right-2 text-gray-500 hover:text-black"
+              onClick={() => setIsPricingOpen(false)}
+            >
+              <i className="fi fi-rr-cross"></i>
+            </button>
+            <h3 className="text-lg font-semibold mb-4">Pricing Tiers</h3>
+            <ul className="space-y-2">
+              {pricing.map((tier, i) => (
+                <li
+                  key={i}
+                  className="flex justify-between text-sm border-b py-1"
+                >
+                  <span>
+                    {tier.from}–{tier.to} pcs
+                  </span>
+                  <span>{tier.price}₪</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+      {editBlogData && (
+        <div
+          className="fixed inset-0 bg-black bg-opacity-50 z-50 flex justify-center items-center"
+          onClick={() => setEditBlogData(null)}
+        >
+          <div
+            className="bg-white rounded-lg max-w-xl w-full p-6 shadow-lg relative"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              className="absolute top-2 right-2 text-gray-500 hover:text-black"
+              onClick={() => setEditBlogData(null)}
+            >
+              <i className="fi fi-rr-cross"></i>
+            </button>
+            <h3 className="text-lg font-semibold mb-4">Edit Post</h3>
+
+            <p className="text-sm text-gray-600">
+              Editor placeholder goes here.
+            </p>
+
+            {/* 🛠️ Add your actual editor component here */}
+            {editBlogData && (
+              <BlogEditModal
+                blog={editBlogData}
+                onClose={() => setEditBlogData(null)}
+                onSave={(updated) => {
+                  setBlogData(updated); // assuming you want to update the current blog being viewed
+                  setEditBlogData(null);
+                }}
+              />
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -1,11 +1,16 @@
 import { useContext, useState, useEffect } from 'react';
+import BlogEditModal from '../components/BlogEditModal';
+
 import logo from '../imgs/logo.png';
 import { Link, Outlet } from 'react-router-dom';
 import { UserContext } from '../App';
 import { user } from '../common/gun';
 import UserNavigationPanel from './user-navigation.component';
+import AnimationWrapper from '../common/page-animation';
 
 const Navbar = () => {
+  const [showCreateModal, setShowCreateModal] = useState(false);
+
   const [searchBoxVisibility, setSearchBoxVisibility] = useState(false);
   const [userNavPanel, setUserNavPanel] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -97,9 +102,13 @@ const Navbar = () => {
               )} */}
 
               {isAdmin && (
-                <Link to="/editor" className="items-center flex justify-center">
+                <button
+                  onClick={() => setShowCreateModal(true)}
+                  className="items-center flex justify-center"
+                  title="Create Post"
+                >
                   <i className="fi fi-rr-file-edit text-2xl"></i>
-                </Link>
+                </button>
               )}
 
               {/* {isAdmin && (
@@ -146,6 +155,20 @@ const Navbar = () => {
           </>
         )}
       </nav>
+      <AnimationWrapper>
+        {showCreateModal && (
+          <BlogEditModal
+            blog={{}} // empty blog = create mode
+            onClose={() => setShowCreateModal(false)}
+            onSave={(newPost) => {
+              setShowCreateModal(false);
+              // Optional: redirect or refresh feed if needed
+              // navigate(`/blog/${newPost.blog_id}`);
+            }}
+          />
+        )}
+      </AnimationWrapper>
+
       <Outlet />
     </>
   );
