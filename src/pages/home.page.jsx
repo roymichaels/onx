@@ -149,7 +149,7 @@ const HomePage = () => {
                               : blog.banner?.url || blog.banner
                           }
                           alt={blog.title}
-                          className="w-full h-full aspect-square object-cover"
+                          className="w-full h-full object-cover"
                         />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center text-gray-400">
@@ -157,17 +157,29 @@ const HomePage = () => {
                         </div>
                       )}
                     </div>
-                    <div className="p-4">
-                      <h2 className="text-lg font-semibold mb-1 line-clamp-2">
+
+                    <div className="p-4 flex flex-col gap-1">
+                      {/* Category */}
+                      {blog.category && (
+                        <span className="text-xs text-gray-500 uppercase font-semibold tracking-wide">
+                          {blog.category}
+                        </span>
+                      )}
+
+                      {/* Title */}
+                      <h2 className="text-lg font-semibold leading-tight line-clamp-2">
                         {blog.title}
                       </h2>
-                      <p className="text-gray-600 text-sm mb-2 line-clamp-3">
-                        {blog.des}
-                      </p>
-                      <p className="text-xs text-gray-400 mb-2">
-                        {formatRelativeTime(blog.createdAt)}
-                      </p>
-                      <div className="flex flex-wrap gap-2 text-xs text-gray-500">
+
+                      {/* Description */}
+                      {blog.des && (
+                        <p className="text-gray-600 text-sm line-clamp-3">
+                          {blog.des}
+                        </p>
+                      )}
+
+                      {/* Tags */}
+                      <div className="flex flex-wrap gap-1 mt-1 text-xs text-gray-500">
                         {Array.isArray(blog.tags) &&
                           blog.tags.map((tag, i) => (
                             <span
@@ -178,6 +190,11 @@ const HomePage = () => {
                             </span>
                           ))}
                       </div>
+
+                      {/* Relative Time */}
+                      <p className="text-xs text-gray-400 mt-2">
+                        {formatRelativeTime(blog.createdAt)}
+                      </p>
                     </div>
                   </Link>
 
