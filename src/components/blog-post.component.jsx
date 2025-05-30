@@ -6,6 +6,7 @@ import { UserContext } from '../App';
 import { useAdmin } from '../common/AdminContext';
 import { Menu } from '@headlessui/react';
 import BlogEditModal from './BlogEditModal';
+import BlogPostStories from './BlogPostStories';
 
 const BlogPostCard = () => {
   const [pricing, setPricing] = useState([]);
@@ -72,12 +73,22 @@ const BlogPostCard = () => {
       const meta = await new Promise((resolve) => blogRef.once(resolve));
       if (!meta || typeof meta !== 'object') return;
 
-      const banner = [
-        {
-          url: meta.banner,
-          type: meta.banner?.endsWith('.mp4') ? 'video' : 'image',
-        },
-      ];
+      const banner = Array.isArray(meta.banner)
+        ? meta.banner
+        : [
+            {
+              url:
+                typeof meta.banner === 'string'
+                  ? meta.banner
+                  : meta.banner?.url || '',
+              type:
+                typeof meta.banner?.type === 'string'
+                  ? meta.banner.type
+                  : (meta.banner?.url || meta.banner)?.endsWith('.mp4')
+                  ? 'video'
+                  : 'image',
+            },
+          ];
 
       const tags = [];
       await new Promise((resolve) => {
@@ -226,7 +237,7 @@ const BlogPostCard = () => {
 
         <div className="w-full aspect-square rounded-lg bg-grey mt-4">
           {Array.isArray(banner) &&
-            banner.length > 0 &&
+            banner[0]?.url &&
             (banner[0].type === 'video' ? (
               <video
                 src={banner[0].url}
@@ -238,10 +249,13 @@ const BlogPostCard = () => {
                 src={banner[0].url}
                 alt="Banner"
                 className="w-full h-full object-cover rounded"
+                onError={(e) => (e.currentTarget.src = 'FALLBACK_IMAGE.png')}
               />
             ))}
         </div>
 
+        <hr />
+        <BlogPostStories blogId={id} />
         <hr />
 
         <div className="px-4 pb-3">

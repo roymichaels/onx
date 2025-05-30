@@ -167,11 +167,12 @@ const PublishForm = () => {
     try {
       const blogRef = gun.get(`blog/${blogID}`);
       blogRef.put(blogMeta);
-      tags.forEach((tag) => {
-        if (typeof tag !== 'string' || !tag.trim()) return;
-        blogRef.get('tags').set(tag);
+      tags.forEach((tag, i) => {
+        if (tag?.trim()) blogRef.get('tags').get(`${i}`).put(tag.trim());
       });
-      cleanBlocks.forEach((block) => blogRef.get('blocks').set(block));
+      cleanBlocks.forEach((block, i) => {
+        blogRef.get('blocks').get(`${i}`).put(block);
+      });
       const userRef = gun.get(`user/${user.is.pub}`);
       userRef.get('posts').set(blogRef);
       blogRef.get('author').put(userRef);

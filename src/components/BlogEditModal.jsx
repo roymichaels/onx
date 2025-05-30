@@ -65,61 +65,77 @@ const BlogEditModal = ({ blog = {}, onClose, onSave }) => {
 
   // Save logic (Create or Update)
   const handleSave = async () => {
+    const alias = await new Promise((resolve) =>
+      user.get('alias').once(resolve)
+    );
+    if (!alias || typeof alias !== 'string')
+      return toast.error('Missing or invalid username.');
     if (!title.trim()) return toast.error('Title is required');
     if (!banner) return toast.error('Banner is required');
 
+    const editorData = await editorRef.current.save();
+    const cleanBlocks = editorData.blocks.reduce((acc, block, i) => {
+      try {
+        if (!block || typeof block !== 'object') return acc;
+        if (typeof block.type !== 'string' || typeof block.data !== 'object')
+          return acc;
+        const newBlock = { ...block, order: i };
+        if (block.type === 'image') {
+          const fileUrl = block.data.file?.url || block.data.file;
+          if (typeof fileUrl === 'string') newBlock.data.file = fileUrl;
+          else return acc;
+        }
+        JSON.stringify(newBlock.data);
+        acc.push(newBlock);
+      } catch (error) {
+        console.error('Error processing block:', error);
+      }
+      return acc;
+    }, []);
+
+    if (cleanBlocks.length === 0) return toast.error('Nothing valid to save.');
+    if (!category || typeof category !== 'string')
+      return toast.error('Invalid category selected.');
+
     const blogID = isEditing ? blog.blog_id : nanoid();
     const blogRef = gun.get(`blog/${blogID}`);
-
-    const editorData = await editorRef.current.save();
-    const cleanBlocks = editorData.blocks.filter(
-      (b) => b?.type && typeof b.data === 'object'
-    );
-
     const blogMeta = {
       blog_id: blogID,
+      type: 'article',
       title,
-      des,
       banner,
-      tags,
-      category,
+      des,
       createdAt: isEditing ? blog.createdAt : new Date().toISOString(),
-      authorUsername: blog.authorUsername || user.is?.alias || '',
-      authorPub: blog.authorPub || user.is?.pub || '',
+      authorUsername: blog.authorUsername || alias,
+      category: category.trim().toLowerCase(),
+      activity: { total_likes: 0, total_comments: 0, total_reads: 0 },
+      blockCount: cleanBlocks.length,
     };
 
-    // Save metadata
-    blogRef.put(blogMeta);
+    try {
+      blogRef.put(blogMeta);
 
-    // Save tags
-    tags.forEach((tag) => {
-      if (tag?.trim()) blogRef.get('tags').set(tag.trim());
-    });
-
-    // Clear and save blocks
-    blogRef
-      .get('blocks')
-      .map()
-      .once((_, key) => {
-        blogRef.get('blocks').get(key).put(null);
+      tags.forEach((tag, i) => {
+        if (tag?.trim()) blogRef.get('tags').get(`${i}`).put(tag.trim());
       });
-    cleanBlocks.forEach((block, i) => {
-      blogRef.get('blocks').get(`${i}`).put({
-        type: block.type,
-        data: block.data,
-        order: i,
-      });
-    });
 
-    // Create-mode only: link to user
-    if (!isEditing) {
-      const userRef = gun.get(`user/${user.is?.pub}`);
-      userRef.get('posts').set(blogRef);
-      blogRef.get('author').put(userRef);
+      cleanBlocks.forEach((block, i) => {
+        blogRef.get('blocks').get(`${i}`).put(block);
+      });
+
+      if (!isEditing) {
+        const userRef = gun.get(`user/${user.is?.pub}`);
+        userRef.get('posts').set(blogRef);
+        blogRef.get('author').put(userRef);
+      }
+
+      toast.success(isEditing ? 'Post updated!' : 'Post created!');
+      onSave({ ...blogMeta, blocks: cleanBlocks });
+      onClose();
+    } catch (error) {
+      console.error('Error saving blog:', error);
+      toast.error('Failed to save. Please try again.');
     }
-
-    toast.success(isEditing ? 'Post updated' : 'Post created');
-    onSave({ ...blogMeta, blocks: cleanBlocks });
   };
 
   const handleBannerUpload = async (e) => {

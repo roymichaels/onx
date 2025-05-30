@@ -295,13 +295,11 @@ const HomePage = () => {
 
         {editBlog && (
           <BlogEditModal
-            blog={editBlog}
-            onClose={() => setEditBlog(null)}
+            blog={editBlogData}
+            onClose={() => setEditBlogData(null)}
             onSave={(updated) => {
-              setBlogs((prev) =>
-                prev.map((b) => (b.blog_id === updated.blog_id ? updated : b))
-              );
-              setEditBlog(null);
+              setBlogData(updated);
+              setEditBlogData(null);
             }}
           />
         )}
