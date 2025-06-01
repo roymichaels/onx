@@ -9,6 +9,8 @@ import 'gun/lib/webrtc';
 export const gun = Gun({
   peers: ['https://gun-manhattan.herokuapp.com/gun'],
   localStorage: false,
+  radisk: false,
+  radiskGlobal: false,
 });
 
 export const user = gun.user().recall({ sessionStorage: true });

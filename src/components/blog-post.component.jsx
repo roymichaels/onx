@@ -3,7 +3,7 @@ import { gun, user } from '../common/gun';
 import { useParams, useNavigate } from 'react-router-dom';
 import BlogPostRenderer from './BlogPostRenderer';
 import { UserContext } from '../App';
-import { useAdmin } from '../common/AdminContext';
+import { useAdmin } from '../contexts/AdminContext';
 import { Menu } from '@headlessui/react';
 import BlogEditModal from './BlogEditModal';
 import BlogPostStories from './BlogPostStories';
@@ -255,7 +255,7 @@ const BlogPostCard = () => {
         </div>
 
         <hr />
-        <BlogPostStories blogId={id} />
+        <BlogPostStories blogId={id} isAdmin={isAdmin} />
         <hr />
 
         <div className="px-4 pb-3">

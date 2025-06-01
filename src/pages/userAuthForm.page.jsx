@@ -1,4 +1,4 @@
-import { useContext, useRef } from 'react';
+import { useContext, useRef, useEffect } from 'react';
 import { useNavigate, Link, Navigate } from 'react-router-dom';
 import { Toaster, toast } from 'react-hot-toast';
 import { storeInSession } from '../common/session';
@@ -33,6 +33,13 @@ const UserAuthForm = ({ type }) => {
   const navigate = useNavigate();
   const { userAuth, setUserAuth } = useContext(UserContext);
   const access_token = userAuth?.access_token;
+
+  useEffect(() => {
+    // Clear any residual auth on login page load
+    sessionStorage.clear();
+    localStorage.clear();
+    indexedDB.deleteDatabase('radata');
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();

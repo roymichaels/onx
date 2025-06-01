@@ -7,7 +7,7 @@ import { lookInSessions } from './common/session';
 import { user } from './common/gun';
 import BlogPostCard from './components/blog-post.component';
 import HomePage from './pages/home.page';
-import AdminProvider from './common/AdminContext';
+import AdminProvider from './contexts/AdminContext';
 import AdminDashboard from './components/admin/AdminDashboard';
 import AdminPostList from './components/admin/AdminPostList';
 

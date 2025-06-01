@@ -106,6 +106,16 @@ const HomePage = () => {
       });
   }, []);
 
+  const handleEditSave = (updatedBlog) => {
+    setBlogs((prev) =>
+      prev.map((blog) =>
+        blog.blog_id === updatedBlog.blog_id ? updatedBlog : blog
+      )
+    );
+    setEditBlog(null);
+    toast.success('Blog updated successfully');
+  };
+
   const filteredBlogs = [
     ...(selectedCategory && selectedCategory !== 'all'
       ? blogs.filter(
@@ -295,12 +305,9 @@ const HomePage = () => {
 
         {editBlog && (
           <BlogEditModal
-            blog={editBlogData}
-            onClose={() => setEditBlogData(null)}
-            onSave={(updated) => {
-              setBlogData(updated);
-              setEditBlogData(null);
-            }}
+            blog={editBlog}
+            onClose={() => setEditBlog(null)}
+            onSave={handleEditSave}
           />
         )}
       </AnimationWrapper>
