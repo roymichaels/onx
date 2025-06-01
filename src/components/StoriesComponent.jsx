@@ -505,7 +505,7 @@ const Stories = ({
   const handleNextStory = () => {
     const newIndex = currentIndex < stories.length - 1 ? currentIndex + 1 : 0;
     setCurrentIndex(newIndex);
-    setCurrentStory(stories[newIndex]);
+    setCurrentStory(storys[newIndex]);
   };
 
   const openStory = (story) => {
@@ -606,13 +606,80 @@ const Stories = ({
 
       {/* Media Player Modal */}
       {currentStory && (
-        <MediaPlayerModal
-          story={currentStory}
-          onClose={() => setCurrentStory(null)}
-          onNext={handleNextStory}
-          onPrev={handlePrevStory}
-          totalStories={stories.length}
-        />
+        <div
+          className="fixed inset-0 bg-black/95 z-[999] flex items-center justify-center"
+          onClick={() => setCurrentStory(null)}
+          style={{ touchAction: 'none' }} // Prevents iOS scroll issues
+        >
+          {/* Close Button */}
+          <button
+            className="absolute top-4 right-4 text-white hover:text-gray-300 z-[1001] p-2 bg-black/50 rounded-full"
+            onClick={(e) => {
+              e.stopPropagation();
+              setCurrentStory(null);
+            }}
+          >
+            <i className="fi fi-rr-cross text-xl" />
+          </button>
+
+          {/* Story Info */}
+          <div className="absolute top-4 left-4 text-white z-[1001]">
+            <p className="text-sm opacity-75">
+              {currentStory.uploader} • {formatTimeAgo(currentStory.timestamp)}
+            </p>
+          </div>
+
+          {/* Content Container */}
+          <div
+            className="relative w-full h-full flex items-center justify-center p-4 max-w-4xl mx-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {currentStory.mediaType === 'video' ? (
+              <video
+                src={currentStory.mediaUrl}
+                className="w-full h-auto max-h-[85vh] object-contain"
+                controls
+                playsInline
+                webkit-playsinline="true"
+                x-webkit-airplay="allow"
+                muted // Needed for autoplay on iOS
+                autoPlay
+                preload="auto"
+                style={{ background: '#000' }}
+              />
+            ) : (
+              <img
+                src={currentStory.mediaUrl}
+                alt="Story"
+                className="w-full h-auto max-h-[85vh] object-contain"
+              />
+            )}
+          </div>
+
+          {/* Navigation Arrows */}
+          {stories.length > 1 && (
+            <>
+              <button
+                className="absolute left-4 top-1/2 -translate-y-1/2 text-white hover:text-gray-300 z-[1001] p-3 bg-black/50 rounded-full"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handlePrevStory();
+                }}
+              >
+                <i className="fi fi-rr-angle-left text-xl" />
+              </button>
+              <button
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-white hover:text-gray-300 z-[1001] p-3 bg-black/50 rounded-full"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleNextStory();
+                }}
+              >
+                <i className="fi fi-rr-angle-right text-xl" />
+              </button>
+            </>
+          )}
+        </div>
       )}
     </div>
   );
