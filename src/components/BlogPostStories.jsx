@@ -236,17 +236,12 @@ const BlogPostStories = ({ blogId }) => {
                 setCurrentStory(story);
               }}
             >
-              // Replace the story preview section:
               {story.mediaType === 'video' ? (
-                <div className="relative w-full h-full">
-                  <video
+                <div className="w-full h-full rounded-full overflow-hidden">
+                  <VideoThumbnail
                     src={story.mediaUrl}
-                    className="w-full h-full object-cover rounded-full"
-                    muted
+                    className="w-full h-full"
                   />
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <i className="fi fi-rr-play-circle text-white text-xl opacity-75" />
-                  </div>
                 </div>
               ) : (
                 <img
@@ -255,108 +250,74 @@ const BlogPostStories = ({ blogId }) => {
                   className="w-full h-full object-cover rounded-full"
                 />
               )}
-              // Replace the story viewer modal:
-              {currentStory && (
-                <div className="fixed top-0 left-0 w-full h-full bg-black bg-opacity-80 flex items-center justify-between z-50">
-                  <div className="relative mx-auto bg-white p-4 rounded-lg w-full max-w-3xl h-full max-h-[90vh] flex flex-col items-center justify-center">
-                    {currentStory.mediaType === 'video' ? (
-                      <video
-                        src={currentStory.mediaUrl}
-                        className="w-full h-full object-contain"
-                        controls
-                        autoPlay
-                        playsInline
-                      />
-                    ) : (
-                      <img
-                        src={currentStory.mediaUrl}
-                        alt="Story"
-                        className="w-full h-full object-contain"
-                      />
-                    )}
-                  </div>
-                  {/* Keep existing navigation buttons */}
-                </div>
-              )}{' '}
             </div>
             <p className="text-[10px] text-gray-600 mt-1">
               {formatTimeAgo(story.timestamp)}
             </p>
           </div>
-        ))}{' '}
+        ))}
       </div>
 
       {/* Story Viewer Modal */}
       {currentStory && (
         <div
-          className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center"
+          className="fixed inset-0 bg-black/90 z-50 flex flex-col items-center justify-center"
           onClick={() => setCurrentStory(null)}
         >
+          {/* Close Button */}
+          <button
+            className="absolute top-4 right-4 text-white hover:text-gray-300 z-[60] p-2"
+            onClick={() => setCurrentStory(null)}
+          >
+            <i className="fi fi-rr-cross text-2xl"></i>
+          </button>
+
+          {/* Content Container */}
           <div
-            className="relative w-full h-full md:w-auto md:h-auto md:max-w-3xl md:max-h-[90vh]"
+            className="relative w-full h-full md:w-auto md:h-auto md:max-w-3xl md:max-h-[90vh] flex items-center justify-center"
             onClick={(e) => e.stopPropagation()}
           >
             {currentStory.mediaType === 'video' ? (
-              <video
-                src={currentStory.mediaUrl}
-                className="w-full h-full object-contain"
-                controls
-                playsInline
-                controlsList="nodownload"
-                preload="metadata"
-                webkit-playsinline="true"
-                x-webkit-airplay="allow"
-                autoPlay
-              />
+              <div className="relative w-full h-full flex items-center justify-center">
+                <video
+                  src={currentStory.mediaUrl}
+                  className="w-full h-full md:max-h-[80vh] object-contain"
+                  controls
+                  playsInline
+                  controlsList="nodownload"
+                  preload="metadata"
+                  webkit-playsinline="true"
+                  autoPlay
+                />
+              </div>
             ) : (
               <img
                 src={currentStory.mediaUrl}
-                alt="story"
-                className="w-full h-full object-contain"
+                alt="Story"
+                className="w-full h-full md:max-h-[80vh] object-contain"
               />
             )}
           </div>
 
-          {/* Left Arrow */}
+          {/* Navigation Arrows */}
           <button
-            className="absolute left-4 top-1/2 -translate-y-1/2 text-white hover:text-gray-300 z-10 p-4"
-            onClick={handlePrevStory}
+            className="absolute left-4 top-1/2 -translate-y-1/2 text-white hover:text-gray-300 z-[60] p-4"
+            onClick={(e) => {
+              e.stopPropagation();
+              handlePrevStory(e);
+            }}
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="h-8 w-8"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M15 19l-7-7 7-7"
-              />
-            </svg>
+            <i className="fi fi-rr-angle-left text-2xl"></i>
           </button>
 
-          {/* Right Arrow */}
           <button
-            className="absolute right-4 top-1/2 -translate-y-1/2 text-white hover:text-gray-300 z-10 p-4"
-            onClick={handleNextStory}
+            className="absolute right-4 top-1/2 -translate-y-1/2 text-white hover:text-gray-300 z-[60] p-4"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleNextStory(e);
+            }}
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="h-8 w-8"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M9 5l7 7-7 7"
-              />
-            </svg>
+            <i className="fi fi-rr-angle-right text-2xl"></i>
           </button>
         </div>
       )}

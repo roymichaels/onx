@@ -278,74 +278,69 @@ const Stories = ({ isAdmin }) => {
           </div>
         ))}
       </div>
-
+      {/* Story Viewer Modal */}
       {currentStory && (
-        <div className="fixed top-0 left-0 w-full h-full bg-black bg-opacity-80 flex items-center justify-between z-50">
-          {/* Left Arrow */}
+        <div
+          className="fixed inset-0 bg-black/90 z-50 flex flex-col items-center justify-center"
+          onClick={() => setCurrentStory(null)}
+        >
+          {/* Close Button */}
           <button
-            className="absolute left-4 top-1/2 -translate-y-1/2 text-black hover:text-gray-300 z-10 p-4"
-            onClick={handlePrevStory}
+            className="absolute top-4 right-4 text-white hover:text-gray-300 z-[60] p-2"
+            onClick={() => setCurrentStory(null)}
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="h-8 w-8"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M15 19l-7-7 7-7"
-              />
-            </svg>
+            <i className="fi fi-rr-cross text-2xl"></i>
           </button>
 
-          {/* Story Content */}
+          {/* Content Container */}
           <div
-            className="relative mx-auto bg-white p-4 rounded-lg w-full max-w-3xl h-full max-h-[90vh] flex flex-col items-center justify-center"
+            className="relative w-full h-full md:w-auto md:h-auto md:max-w-3xl md:max-h-[90vh] flex items-center justify-center"
             onClick={(e) => e.stopPropagation()}
           >
             {currentStory.mediaType === 'video' ? (
-              <video
-                src={currentStory.mediaUrl}
-                className="w-full h-full object-contain"
-                controls
-                autoPlay
-                playsInline
-              />
+              <div className="relative w-full h-full flex items-center justify-center">
+                <video
+                  src={currentStory.mediaUrl}
+                  className="w-full h-full md:max-h-[80vh] object-contain"
+                  controls
+                  playsInline
+                  controlsList="nodownload"
+                  preload="metadata"
+                  webkit-playsinline="true"
+                  autoPlay
+                />
+              </div>
             ) : (
               <img
                 src={currentStory.mediaUrl}
                 alt="Story"
-                className="w-full h-full object-contain"
+                className="w-full h-full md:max-h-[80vh] object-contain"
               />
             )}
           </div>
 
-          {/* Right Arrow */}
+          {/* Navigation Arrows */}
           <button
-            className="absolute right-4 top-1/2 -translate-y-1/2 text-black hover:text-gray-300 z-10 p-4"
-            onClick={handleNextStory}
+            className="absolute left-4 top-1/2 -translate-y-1/2 text-white hover:text-gray-300 z-[60] p-4"
+            onClick={(e) => {
+              e.stopPropagation();
+              handlePrevStory(e);
+            }}
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="h-8 w-8"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M9 5l7 7-7 7"
-              />
-            </svg>
+            <i className="fi fi-rr-angle-left text-2xl"></i>
+          </button>
+
+          <button
+            className="absolute right-4 top-1/2 -translate-y-1/2 text-white hover:text-gray-300 z-[60] p-4"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleNextStory(e);
+            }}
+          >
+            <i className="fi fi-rr-angle-right text-2xl"></i>
           </button>
         </div>
-      )}
+      )}{' '}
     </div>
   );
 };
