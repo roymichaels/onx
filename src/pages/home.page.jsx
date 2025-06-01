@@ -8,6 +8,7 @@ import Stories from '../components/StoriesComponent';
 import CategorySelector from '../components/CategorySelector';
 import BlogEditModal from '../components/BlogEditModal';
 import { Menu } from '@headlessui/react';
+import { useAdmin } from '../contexts/AdminContext'; // Add this import
 
 const normalized = (str) => (str || '').trim().toLowerCase();
 
@@ -27,11 +28,13 @@ const formatRelativeTime = (dateString) => {
 const HomePage = () => {
   const [isPricingOpen, setIsPricingOpen] = useState(false);
   const [pricing, setPricing] = useState([]);
+  const { isAdmin } = useAdmin();
+
+  const { userAuth } = useContext(UserContext);
 
   const [editBlog, setEditBlog] = useState(null);
   const [blogs, setBlogs] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('');
-  const [isAdmin, setIsAdmin] = useState(false);
   const [categories, setCategories] = useState([
     {
       key: 'all',
@@ -39,23 +42,13 @@ const HomePage = () => {
       imageUrl: '../imgs/logo.png',
     },
   ]);
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [newBlog, setNewBlog] = useState(null);
 
   const ADMIN_USERNAMES = (import.meta.env.VITE_ADMIN_USERNAMES || 'admin')
     .split(',')
     .map((username) => username.trim().toLowerCase());
 
-  const { userAuth } = useContext(UserContext);
-
-  useEffect(() => {
-    gun
-      .user()
-      .get('alias')
-      .once((alias) => {
-        if (!alias) return;
-        const normalizedAlias = alias.toLowerCase();
-        setIsAdmin(ADMIN_USERNAMES.includes(normalizedAlias));
-      });
-  }, []);
   const handleDelete = async (blog_id) => {
     if (!user.is?.pub) return alert('Not authenticated');
     if (!window.confirm('Are you sure you want to delete this post?')) return;
@@ -106,16 +99,6 @@ const HomePage = () => {
       });
   }, []);
 
-  const handleEditSave = (updatedBlog) => {
-    setBlogs((prev) =>
-      prev.map((blog) =>
-        blog.blog_id === updatedBlog.blog_id ? updatedBlog : blog
-      )
-    );
-    setEditBlog(null);
-    toast.success('Blog updated successfully');
-  };
-
   const filteredBlogs = [
     ...(selectedCategory && selectedCategory !== 'all'
       ? blogs.filter(
@@ -124,12 +107,26 @@ const HomePage = () => {
       : blogs),
   ].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
+  const handleCreatePost = () => {
+    setShowCreateModal(true);
+    setNewBlog({
+      blog_id: Date.now().toString(),
+      title: '',
+      des: '',
+      banner: '',
+      content: {},
+      createdAt: new Date().toISOString(),
+      tags: [],
+      category: '',
+    });
+  };
+
   return (
     <>
       <AnimationWrapper>
         <section className="h-container flex flex-col items-center gap-10">
           <div className="flex gap-6 overflow-x-auto py-4 px-2 w-full">
-            <Stories dataPath="stories" />
+            <Stories isAdmin={isAdmin} />
           </div>
 
           <h2 className="text-2xl font-semibold -mb-4 mt-2 px-2 w-full">
@@ -160,8 +157,8 @@ const HomePage = () => {
                           <img
                             src={
                               Array.isArray(blog.banner)
-                                ? blog.banner[0]?.url
-                                : blog.banner
+                                ? blog.banner[0]?.url || blog.banner[0]
+                                : blog.banner?.url || blog.banner
                             }
                             alt={blog.title}
                             className="w-full h-full object-cover"
@@ -174,30 +171,19 @@ const HomePage = () => {
                       </div>
 
                       <div className="p-4 flex flex-col gap-1">
-                        {/* Strain Type Badge - New */}
-                        {blog.strainType && (
-                          <span className="inline-block px-2 py-1 text-xs font-semibold rounded bg-gray-100 text-gray-600 mb-2">
-                            {blog.strainType.charAt(0).toUpperCase() +
-                              blog.strainType.slice(1)}
-                          </span>
-                        )}
-
-                        {/* Category */}
                         {blog.category && (
                           <span className="text-xs text-gray-500 uppercase font-semibold tracking-wide">
                             {blog.category}
                           </span>
                         )}
 
-                        {/* Title - Updated */}
                         <h2 className="text-lg font-semibold leading-tight line-clamp-2">
                           {blog.title}
                         </h2>
 
-                        {/* Caption - Updated */}
-                        {blog.caption && (
+                        {blog.des && (
                           <p className="text-gray-600 text-sm line-clamp-3">
-                            {blog.caption}
+                            {blog.des}
                           </p>
                         )}
 
@@ -312,13 +298,52 @@ const HomePage = () => {
               )}
             </div>
           </div>
+          {isAdmin && (
+            <button
+              onClick={handleCreatePost}
+              className="items-center flex justify-center"
+              title="Create Post"
+            >
+              <i className="fi fi-rr-file-edit text-2xl"></i>
+            </button>
+          )}
         </section>
-
-        {editBlog && (
+        {(showCreateModal || editBlog) && (
           <BlogEditModal
-            blog={editBlog}
-            onClose={() => setEditBlog(null)}
-            onSave={handleEditSave}
+            blog={editBlog || newBlog}
+            onClose={() => {
+              setShowCreateModal(false);
+              setEditBlog(null);
+              setNewBlog(null);
+            }}
+            onSave={async (blogData) => {
+              try {
+                const blogRef = gun.get(`blog/${blogData.blog_id}`);
+                await blogRef.put({
+                  ...blogData,
+                  updatedAt: new Date().toISOString(),
+                });
+
+                // Update local state
+                setBlogs((prev) =>
+                  prev.map((b) =>
+                    b.blog_id === blogData.blog_id ? blogData : b
+                  )
+                );
+
+                toast.success(
+                  editBlog
+                    ? 'Blog updated successfully'
+                    : 'Blog created successfully'
+                );
+                setShowCreateModal(false);
+                setEditBlog(null);
+                setNewBlog(null);
+              } catch (error) {
+                console.error('Save error:', error);
+                toast.error('Failed to save blog');
+              }
+            }}
           />
         )}
       </AnimationWrapper>
