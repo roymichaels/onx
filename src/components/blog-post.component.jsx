@@ -172,12 +172,10 @@ const BlogPostCard = () => {
           </div>
         )}
         {/* strainType */}
-        {blogData.category && (
-          <div className="px-4 pt-4">
-            <span className="text-xs text-gray-500 uppercase font-semibold tracking-wide">
-              {blogData.strainType}
-            </span>
-          </div>
+        {blog.strainType && (
+          <p className="text-green-700 text-xs font-semibold mt-1">
+            {blog.strainType.charAt(0).toUpperCase() + blog.strainType.slice(1)}
+          </p>
         )}
 
         {/* Caption */}

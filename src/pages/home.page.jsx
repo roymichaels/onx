@@ -120,12 +120,12 @@ const HomePage = () => {
     setNewBlog({
       blog_id: Date.now().toString(),
       title: '',
-      des: '',
       banner: '',
       content: {},
       createdAt: new Date().toISOString(),
       tags: [],
       category: '',
+      strainType: '',
     });
   };
 
@@ -192,6 +192,13 @@ const HomePage = () => {
                         {blog.des && (
                           <p className="text-gray-600 text-sm line-clamp-3">
                             {blog.des}
+                          </p>
+                        )}
+
+                        {blog.strainType && (
+                          <p className="text-green-700 text-xs font-semibold mt-1">
+                            {blog.strainType.charAt(0).toUpperCase() +
+                              blog.strainType.slice(1)}
                           </p>
                         )}
 
