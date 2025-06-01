@@ -18,11 +18,10 @@ const Navbar = () => {
   const [isAdmin, setIsAdmin] = useState(false);
   const [isStorePostlistUser, setIsStorePostlistUser] = useState(false);
 
-  const ADMIN_USERNAMES = (import.meta.env.VITE_ADMIN_USERNAMES || 'admin')
-    .split(',')
-    .map((username) => username.trim()); // Parse admin usernames from .env
-  const STORE_POSTLIST_USERNAME =
-    import.meta.env.VITE_STORE_POSTLIST_USERNAME || 'storeuser'; // Store postlist username from .env
+  const ADMIN_USERNAMES = import.meta.env.VITE_ADMIN_USERNAMES.split(',').map(
+    (username) => username.trim()
+  ); // Parse admin usernames from .env
+  const STORE_POSTLIST_USERNAME = import.meta.env.VITE_STORE_POSTLIST_USERNAME; // Store postlist username from .env
 
   const {
     userAuth: { access_token, profile_img } = {}, // fallback to empty object to avoid destructure errors

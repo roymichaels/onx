@@ -1,14 +1,14 @@
 import { Link } from 'react-router-dom';
 import AnimationWrapper from '../common/page-animation';
 import { useState, useEffect, useContext } from 'react';
-import { fetchBlogsByUser, gun, user } from '../common/gun';
+import { gun, user } from '../common/gun';
 import { UserContext } from '../App';
 import { toast } from 'react-hot-toast';
 import Stories from '../components/StoriesComponent';
 import CategorySelector from '../components/CategorySelector';
 import BlogEditModal from '../components/BlogEditModal';
 import { Menu } from '@headlessui/react';
-import { useAdmin } from '../contexts/AdminContext'; // Add this import
+import { useAdmin } from '../contexts/AdminContext';
 
 const normalized = (str) => (str || '').trim().toLowerCase();
 
@@ -45,10 +45,6 @@ const HomePage = () => {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newBlog, setNewBlog] = useState(null);
 
-  const ADMIN_USERNAMES = (import.meta.env.VITE_ADMIN_USERNAMES || 'admin')
-    .split(',')
-    .map((username) => username.trim().toLowerCase());
-
   const handleDelete = async (blog_id) => {
     if (!user.is?.pub) return alert('Not authenticated');
     if (!window.confirm('Are you sure you want to delete this post?')) return;
@@ -76,13 +72,23 @@ const HomePage = () => {
     setBlogs((prev) => prev.filter((b) => b.blog_id !== blog_id));
     toast.success('Post deleted');
   };
+
+  // Fetch all blogs from the global "blog" node
   useEffect(() => {
-    fetchBlogsByUser('thecongress', (blog) => {
-      setBlogs((prev) => {
-        const exists = prev.some((b) => b.blog_id === blog.blog_id);
-        return exists ? prev : [...prev, blog];
+    const loaded = [];
+    gun
+      .get('feedposts')
+      .map()
+      .once((feedRef, blog_id) => {
+        if (!feedRef || !feedRef.blog_id) return;
+        gun.get(`blog/${feedRef.blog_id}`).once((blog) => {
+          if (!blog || !blog.blog_id || blog.deleted) return;
+          if (!loaded.some((b) => b.blog_id === blog.blog_id)) {
+            loaded.push({ ...blog, blog_id: blog.blog_id });
+            setBlogs([...loaded]);
+          }
+        });
       });
-    });
   }, []);
 
   useEffect(() => {
@@ -98,6 +104,8 @@ const HomePage = () => {
         }
       });
   }, []);
+
+  // REMOVE: username-based fetching (do not fetch by usernames!)
 
   const filteredBlogs = [
     ...(selectedCategory && selectedCategory !== 'all'
@@ -242,7 +250,6 @@ const HomePage = () => {
                               >
                                 <i className="fi fi-rr-coins text-2xl text-white" />{' '}
                               </div>
-                              {/* Example from Fontisto or similar */}
                             </button>
                           )}
                         </div>

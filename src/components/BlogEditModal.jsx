@@ -139,6 +139,8 @@ const BlogEditModal = ({ blog = {}, onClose, onSave }) => {
             });
           });
 
+          // Link under the global blog set
+          gun.get('feedposts').get(blogID).put({ blog_id: blogID });
           // Verify the data was saved by reading it back
           const savedData = await new Promise((resolve) => {
             blogRef.once((data) => resolve(data));
