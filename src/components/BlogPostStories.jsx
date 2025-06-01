@@ -190,9 +190,15 @@ const BlogPostStories = ({ blogId }) => {
     );
   };
 
+  // Only render the component if there are stories or user is admin
+  if (!stories.length && !isAdminHere) {
+    return null;
+  }
+
   return (
     <div className="w-full py-4">
       <div className="flex gap-3 overflow-x-auto p-2">
+        {/* Upload button only for admins */}
         {isAdminHere && (
           <label
             className={`
@@ -226,6 +232,8 @@ const BlogPostStories = ({ blogId }) => {
             />
           </label>
         )}
+
+        {/* Stories list - visible to all users */}
         {stories.map((story) => (
           <div key={story.id} className="flex flex-col items-center">
             <div

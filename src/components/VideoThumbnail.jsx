@@ -1,30 +1,44 @@
 import { useState, useEffect, useRef } from 'react';
 
 const VideoThumbnail = ({ src, className }) => {
-  const [isLoaded, setIsLoaded] = useState(false);
   const [thumbnail, setThumbnail] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
   const videoRef = useRef(null);
 
   useEffect(() => {
     if (videoRef.current) {
       const video = videoRef.current;
 
-      const generateThumbnail = () => {
+      const generateThumbnail = async () => {
         try {
-          video.currentTime = 0.1;
+          // Set to 1 second or video duration if less than 1 second
+          const seekTime = Math.min(1, video.duration);
+          video.currentTime = seekTime;
+        } catch (err) {
+          console.error('Error seeking video:', err);
+        }
+      };
+
+      const handleTimeUpdate = () => {
+        try {
           const canvas = document.createElement('canvas');
           canvas.width = video.videoWidth;
           canvas.height = video.videoHeight;
           canvas.getContext('2d').drawImage(video, 0, 0);
           setThumbnail(canvas.toDataURL('image/jpeg'));
-          setIsLoaded(true);
+          setIsLoading(false);
         } catch (err) {
           console.error('Error generating thumbnail:', err);
         }
       };
 
       video.addEventListener('loadeddata', generateThumbnail);
-      return () => video.removeEventListener('loadeddata', generateThumbnail);
+      video.addEventListener('seeked', handleTimeUpdate);
+
+      return () => {
+        video.removeEventListener('loadeddata', generateThumbnail);
+        video.removeEventListener('seeked', handleTimeUpdate);
+      };
     }
   }, [src]);
 
