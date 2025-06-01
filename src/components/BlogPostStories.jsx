@@ -269,12 +269,12 @@ const BlogPostStories = ({ blogId }) => {
       {/* Story Viewer Modal */}
       {currentStory && (
         <div
-          className="fixed inset-0 bg-black/90 z-50 flex flex-col items-center justify-center"
+          className="fixed inset-0 bg-black/90 z-[999] flex flex-col items-center justify-center"
           onClick={() => setCurrentStory(null)}
         >
           {/* Close Button */}
           <button
-            className="absolute top-4 right-4 text-white hover:text-gray-300 z-[60] p-2"
+            className="absolute top-4 right-4 text-white hover:text-gray-300 z-[1000] p-2"
             onClick={() => setCurrentStory(null)}
           >
             <i className="fi fi-rr-cross text-2xl"></i>
@@ -282,34 +282,36 @@ const BlogPostStories = ({ blogId }) => {
 
           {/* Content Container */}
           <div
-            className="relative w-full h-full md:w-auto md:h-auto md:max-w-3xl md:max-h-[90vh] flex items-center justify-center"
+            className="relative w-full h-full flex items-center justify-center p-4"
             onClick={(e) => e.stopPropagation()}
           >
             {currentStory.mediaType === 'video' ? (
-              <div className="relative w-full h-full flex items-center justify-center">
+              <div className="w-full h-full max-w-4xl mx-auto flex items-center justify-center">
                 <video
                   src={currentStory.mediaUrl}
-                  className="w-full h-full md:max-h-[80vh] object-contain"
+                  className="w-full h-auto max-h-[80vh] object-contain"
                   controls
                   playsInline
                   controlsList="nodownload"
                   preload="metadata"
                   webkit-playsinline="true"
+                  x-webkit-airplay="allow"
                   autoPlay
+                  playsinline="true"
                 />
               </div>
             ) : (
               <img
                 src={currentStory.mediaUrl}
                 alt="Story"
-                className="w-full h-full md:max-h-[80vh] object-contain"
+                className="w-full h-auto max-h-[80vh] object-contain max-w-4xl mx-auto"
               />
             )}
           </div>
 
           {/* Navigation Arrows */}
           <button
-            className="absolute left-4 top-1/2 -translate-y-1/2 text-white hover:text-gray-300 z-[60] p-4"
+            className="absolute left-4 top-1/2 -translate-y-1/2 text-white hover:text-gray-300 z-[1000] p-4"
             onClick={(e) => {
               e.stopPropagation();
               handlePrevStory(e);
@@ -319,7 +321,7 @@ const BlogPostStories = ({ blogId }) => {
           </button>
 
           <button
-            className="absolute right-4 top-1/2 -translate-y-1/2 text-white hover:text-gray-300 z-[60] p-4"
+            className="absolute right-4 top-1/2 -translate-y-1/2 text-white hover:text-gray-300 z-[1000] p-4"
             onClick={(e) => {
               e.stopPropagation();
               handleNextStory(e);

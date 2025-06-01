@@ -6,40 +6,51 @@ const VideoThumbnail = ({ src, className }) => {
   const videoRef = useRef(null);
 
   useEffect(() => {
-    if (videoRef.current) {
-      const video = videoRef.current;
+    if (!videoRef.current) return;
 
-      const generateThumbnail = async () => {
-        try {
-          // Set to 1 second or video duration if less than 1 second
-          const seekTime = Math.min(1, video.duration);
-          video.currentTime = seekTime;
-        } catch (err) {
-          console.error('Error seeking video:', err);
+    const video = videoRef.current;
+
+    const generateThumbnail = () => {
+      try {
+        // Wait for metadata to load
+        if (video.duration === Infinity || isNaN(video.duration)) {
+          return;
         }
-      };
 
-      const handleTimeUpdate = () => {
-        try {
-          const canvas = document.createElement('canvas');
-          canvas.width = video.videoWidth;
-          canvas.height = video.videoHeight;
-          canvas.getContext('2d').drawImage(video, 0, 0);
-          setThumbnail(canvas.toDataURL('image/jpeg'));
-          setIsLoading(false);
-        } catch (err) {
-          console.error('Error generating thumbnail:', err);
-        }
-      };
+        // Set to 1 second or video duration if less than 1 second
+        const seekTime = Math.min(1, video.duration);
+        video.currentTime = seekTime;
+      } catch (err) {
+        console.error('Error seeking video:', err);
+      }
+    };
 
-      video.addEventListener('loadeddata', generateThumbnail);
-      video.addEventListener('seeked', handleTimeUpdate);
+    const handleTimeUpdate = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg');
+        setThumbnail(dataUrl);
+        setIsLoading(false);
+      } catch (err) {
+        console.error('Error generating thumbnail:', err);
+      }
+    };
 
-      return () => {
-        video.removeEventListener('loadeddata', generateThumbnail);
-        video.removeEventListener('seeked', handleTimeUpdate);
-      };
-    }
+    const handleMetadataLoaded = () => {
+      generateThumbnail();
+    };
+
+    video.addEventListener('loadedmetadata', handleMetadataLoaded);
+    video.addEventListener('seeked', handleTimeUpdate);
+
+    return () => {
+      video.removeEventListener('loadedmetadata', handleMetadataLoaded);
+      video.removeEventListener('seeked', handleTimeUpdate);
+    };
   }, [src]);
 
   return (
@@ -48,10 +59,10 @@ const VideoThumbnail = ({ src, className }) => {
         <img
           src={thumbnail}
           alt="Video thumbnail"
-          className="w-full h-full object-cover"
+          className="w-full h-full object-cover rounded-full"
         />
       ) : (
-        <div className="w-full h-full bg-gray-200 animate-pulse flex items-center justify-center">
+        <div className="w-full h-full bg-gray-200 animate-pulse flex items-center justify-center rounded-full">
           <i className="fi fi-rr-play-circle text-gray-400 text-xl" />
         </div>
       )}
@@ -62,6 +73,7 @@ const VideoThumbnail = ({ src, className }) => {
         muted
         playsInline
         preload="metadata"
+        crossOrigin="anonymous"
       />
       <div className="absolute inset-0 flex items-center justify-center">
         <i className="fi fi-rr-play-circle text-white text-xl opacity-75" />
