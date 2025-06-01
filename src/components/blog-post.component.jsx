@@ -126,7 +126,7 @@ const BlogPostCard = () => {
               className="w-11 h-11 rounded-full object-cover"
             />
             <div className="text-sm">
-              <p className="font-semibold">{blogData.authorUsername}</p>
+              <p className="font-bold text-xl">{blogData.authorUsername}</p>
               <p className="font-semibold">@TheCongress</p>
 
               <p className="text-gray-400 text-xs">{formattedDate}</p>
