@@ -1,17 +1,16 @@
-import { useEffect, useState, useContext } from 'react';
+import { useEffect, useState, useRef, useContext } from 'react';
 import { gun, user } from '../common/gun';
 import { useParams, useNavigate } from 'react-router-dom';
+import BlogPostRenderer from './BlogPostRenderer';
 import { UserContext } from '../App';
 import { useAdmin } from '../contexts/AdminContext';
 import { Menu } from '@headlessui/react';
 import BlogEditModal from './BlogEditModal';
 import BlogPostStories from './BlogPostStories';
-import { toast } from 'react-hot-toast';
 
 const BlogPostCard = () => {
   const [pricing, setPricing] = useState([]);
   const [isPricingOpen, setIsPricingOpen] = useState(false);
-  const [categories, setCategories] = useState([]);
 
   const { isAdmin, adminChecked } = useAdmin();
   const alias = user.is?.alias;
@@ -23,8 +22,17 @@ const BlogPostCard = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { userAuth } = useContext(UserContext);
-  const [blogData, setBlogData] = useState(null);
-  const [editBlogData, setEditBlogData] = useState(null);
+  const [blogData, setBlogData] = useState({
+    banner: '',
+    caption: '',
+    tags: [],
+    category: '',
+  });
+  console.log('[admin check]', {
+    alias: user.is?.alias,
+    isAdmin,
+    adminChecked,
+  });
 
   const handleDelete = () => {
     if (!user.is?.pub) return alert('Not authenticated');
@@ -51,34 +59,18 @@ const BlogPostCard = () => {
     blogRef.put(null);
 
     setTimeout(() => {
-      toast.success('Blog deleted');
+      alert('Blog deleted');
       navigate('/');
     }, 500);
   };
-
-  // Fetch categories for pricing
-  useEffect(() => {
-    gun
-      .get('categories')
-      .map()
-      .once((category) => {
-        if (category) {
-          setCategories((prev) => {
-            const exists = prev.some((cat) => cat.key === category.key);
-            return exists ? prev : [...prev, category];
-          });
-        }
-      });
-  }, []);
 
   useEffect(() => {
     const fetchBlog = async () => {
       const blogRef = gun.get(`blog/${id}`);
       const meta = await new Promise((resolve) => blogRef.once(resolve));
-
       if (!meta || typeof meta !== 'object') return;
-      console.log('Fetched blog data:', meta); // Debug log
 
+      // Create consistent banner structure
       const banner = Array.isArray(meta.banner)
         ? meta.banner
         : [
@@ -91,43 +83,27 @@ const BlogPostCard = () => {
             },
           ];
 
+      // Set blog data with proper structure
       setBlogData({
         ...meta,
-        blog_id: meta.blog_id || id,
         banner,
-        title: meta.title || '',
-        caption: meta.caption || '',
-        strainType: meta.strainType || '',
-        tags: Array.isArray(meta.tags) ? meta.tags : [],
+        title: meta.title, // Title from the new structure
+        caption: meta.caption, // Caption from the new structure
+        strainType: meta.strainType || '', // Strain type from the new structure
+        tags: meta.tags || [],
         category: meta.category || '',
         authorUsername: meta.authorUsername || 'הקונגרס הציוני',
         createdAt: meta.createdAt || new Date().toISOString(),
-        updatedAt: meta.updatedAt || meta.createdAt || new Date().toISOString(),
       });
-
-      // Fetch pricing if category exists
-      if (meta.category) {
-        gun
-          .get('categories')
-          .get(meta.category)
-          .once((catData) => {
-            if (catData?.pricing) {
-              const parsed =
-                typeof catData.pricing === 'string'
-                  ? JSON.parse(catData.pricing)
-                  : catData.pricing;
-              setPricing(parsed || []);
-            }
-          });
-      }
     };
 
     fetchBlog();
   }, [id]);
 
-  if (!blogData) {
+  if (!blogData)
     return <p className="text-center py-20 text-gray-500">Loading blog...</p>;
-  }
+
+  const { banner, caption, tags } = blogData;
 
   const formattedDate = new Date(blogData.createdAt).toLocaleDateString(
     'en-US',
@@ -137,11 +113,11 @@ const BlogPostCard = () => {
       year: 'numeric',
     }
   );
+  const [editBlogData, setEditBlogData] = useState(null);
 
   return (
     <div className="w-full flex justify-center py-8 px-4">
       <div className="bg-white w-full max-w-[768px] rounded-xl shadow-lg overflow-hidden">
-        {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
           <div className="flex items-center gap-4">
             <img
@@ -150,20 +126,17 @@ const BlogPostCard = () => {
               className="w-11 h-11 rounded-full object-cover"
             />
             <div className="text-sm">
-              <p className="font-semibold">{blogData.authorUsername}</p>
-              <p className="font-semibold">@thecongress</p>
-
+              <p className="font-semibold">@{blogData.authorUsername}</p>
               <p className="text-gray-400 text-xs">{formattedDate}</p>
             </div>
           </div>
-
-          {/* Admin Menu */}
           {adminChecked && isAdminHere && (
             <div className="relative z-10">
               <Menu as="div" className="relative inline-block text-left">
                 <Menu.Button className="text-gray-500 hover:text-black transition">
                   <i className="fi fi-rr-menu-dots text-xl"></i>
                 </Menu.Button>
+
                 <Menu.Items className="absolute right-0 mt-2 w-28 origin-top-right bg-white border border-gray-200 divide-y divide-gray-100 rounded-md shadow-lg focus:outline-none z-50">
                   <div className="px-1 py-1">
                     <Menu.Item>
@@ -178,6 +151,7 @@ const BlogPostCard = () => {
                         </button>
                       )}
                     </Menu.Item>
+
                     <Menu.Item>
                       {({ active }) => (
                         <button
@@ -197,19 +171,23 @@ const BlogPostCard = () => {
           )}
         </div>
 
-        {/* Main Content */}
         <div className="w-full aspect-square bg-gray-100">
-          {blogData.banner?.[0]?.url &&
-            (blogData.banner[0].type === 'video' ? (
+          {Array.isArray(banner) &&
+            banner[0]?.url &&
+            (banner[0].type === 'video' ? (
               <video
-                src={blogData.banner[0].url}
+                src={banner[0].url}
                 controls
+                playsInline
+                controlsList="nodownload"
+                preload="metadata"
                 className="w-full h-full object-cover"
+                webkit-playsinline="true"
               />
             ) : (
               <img
-                src={blogData.banner[0].url}
-                alt={blogData.title}
+                src={banner[0].url}
+                alt="Post"
                 className="w-full h-full object-cover"
               />
             ))}
@@ -219,74 +197,26 @@ const BlogPostCard = () => {
         <BlogPostStories blogId={id} />
         <hr />
 
-        {/* Content Section */}
-        <div className="px-6 py-4">
-          {/* Strain Type */}
-          {blogData.strainType && (
-            <div className="mb-4">
-              <span className="inline-block px-3 py-1 text-sm font-semibold rounded-full bg-gray-100 text-gray-800">
-                {blogData.strainType.charAt(0).toUpperCase() +
-                  blogData.strainType.slice(1)}
-              </span>
-            </div>
-          )}
-
-          {/* Title */}
-          <h1 className="text-2xl font-bold mb-4">{blogData.title}</h1>
-
-          {/* Category */}
-          {blogData.category && (
-            <div className="mb-4">
-              <span className="text-sm text-gray-500 uppercase tracking-wide">
-                Category: {blogData.category}
-              </span>
-              <button
-                onClick={() => {
-                  const categoryObj = categories.find(
-                    (cat) => cat.key === blogData.category
-                  );
-                  if (categoryObj?.pricing) {
-                    const parsed =
-                      typeof categoryObj.pricing === 'string'
-                        ? JSON.parse(categoryObj.pricing)
-                        : categoryObj.pricing;
-                    if (parsed?.length) {
-                      setPricing(parsed);
-                      setIsPricingOpen(true);
-                    }
-                  }
-                }}
-                className="ml-4 bg-black text-white px-4 py-2 rounded-lg text-sm hover:bg-gray-800 transition-colors"
-              >
-                View Pricing
-              </button>
-            </div>
-          )}
-
-          {/* Caption/Content */}
-          <div className="mb-6">
-            <p className="text-gray-800 whitespace-pre-wrap">
-              {blogData.caption}
-            </p>
+        <div className="px-4 py-3">
+          <div className="flex items-start space-x-2">
+            <span className="font-bold">@{blogData.authorUsername}</span>
+            <p className="text-sm">{caption}</p>
           </div>
 
-          {/* Tags */}
-          {blogData.tags?.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {blogData.tags.map((tag, i) => (
-                <span
-                  key={i}
-                  className="px-3 py-1 bg-blue-50 text-blue-600 rounded-full text-sm"
-                >
+          {tags.length > 0 && (
+            <div className="mt-2 text-sm text-blue-600">
+              {tags.map((tag, i) => (
+                <span key={i} className="mr-2">
                   #{tag}
                 </span>
               ))}
             </div>
           )}
+
+          <p className="text-xs text-gray-500 mt-2">{formattedDate}</p>
         </div>
       </div>
 
-      {/* Pricing Modal */}
       {isPricingOpen && (
         <div
           className="fixed inset-0 bg-black bg-opacity-50 z-50 flex justify-center items-center"
@@ -319,18 +249,39 @@ const BlogPostCard = () => {
           </div>
         </div>
       )}
-
-      {/* Edit Modal */}
       {editBlogData && (
-        <BlogEditModal
-          blog={editBlogData}
-          onClose={() => setEditBlogData(null)}
-          onSave={(updated) => {
-            setBlogData(updated);
-            setEditBlogData(null);
-            toast.success('Blog updated successfully');
-          }}
-        />
+        <div
+          className="fixed inset-0 bg-black bg-opacity-50 z-50 flex justify-center items-center"
+          onClick={() => setEditBlogData(null)}
+        >
+          <div
+            className="bg-white rounded-lg max-w-xl w-full p-6 shadow-lg relative"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              className="absolute top-2 right-2 text-gray-500 hover:text-black"
+              onClick={() => setEditBlogData(null)}
+            >
+              <i className="fi fi-rr-cross"></i>
+            </button>
+            <h3 className="text-lg font-semibold mb-4">Edit Post</h3>
+
+            <p className="text-sm text-gray-600">
+              Editor placeholder goes here.
+            </p>
+
+            {editBlogData && (
+              <BlogEditModal
+                blog={editBlogData}
+                onClose={() => setEditBlogData(null)}
+                onSave={(updated) => {
+                  setBlogData(updated);
+                  setEditBlogData(null);
+                }}
+              />
+            )}
+          </div>
+        </div>
       )}
     </div>
   );

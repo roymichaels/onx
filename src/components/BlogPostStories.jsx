@@ -308,13 +308,17 @@ const BlogPostStories = ({ blogId }) => {
                   src={currentStory.mediaUrl}
                   className="max-w-full max-h-[80vh] rounded"
                   controls
+                  playsInline
+                  controlsList="nodownload"
+                  preload="metadata"
+                  webkit-playsinline="true"
                   autoPlay
                 />
               ) : (
                 <img
                   src={currentStory.mediaUrl}
                   alt="story"
-                  className="max-w-full max-h-[80vh] rounded"
+                  className="max-w-full max-h-[80vh] rounded object-contain"
                 />
               )}
             </div>
