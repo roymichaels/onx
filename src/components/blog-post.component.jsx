@@ -255,7 +255,7 @@ const BlogPostCard = () => {
         </div>
 
         <hr />
-        <BlogPostStories blogId={id} isAdmin={isAdmin} />
+        <BlogPostStories blogId={id} />
         <hr />
 
         <div className="px-4 pb-3">
