@@ -3,7 +3,7 @@ import { UserContext } from '../App';
 import { user, gun } from '../common/gun';
 import { toast } from 'react-hot-toast';
 import { uploadImageToPinata, validateFileForPinata } from '../common/pinata';
-
+import VideoThumbnail from './VideoThumbnail';
 const formatTimeAgo = (timestamp) => {
   const now = new Date();
   const date = new Date(timestamp);
@@ -239,15 +239,19 @@ const Stories = ({ isAdmin }) => {
         {stories.map((story) => (
           <div key={story.id} className="flex flex-col items-center">
             <div
-              className="w-20 h-20 rounded-full flex items-center justify-center bg-gray-200 border-2 border-gray-300 relative hover:scale-110 hover:shadow-lg transition-transform"
+              className="w-20 h-20 rounded-full flex items-center justify-center bg-gray-200 border-2 border-gray-300 relative hover:scale-110 hover:shadow-lg transition-transform overflow-hidden"
               onClick={() => openStory(story)}
             >
               {story.mediaType === 'video' ? (
-                <video
-                  src={story.mediaUrl}
-                  className="w-full h-full object-cover rounded-full"
-                  muted
-                />
+                <div className="relative w-full h-full">
+                  <VideoThumbnail
+                    src={story.mediaUrl}
+                    className="w-full h-full object-cover rounded-full"
+                  />
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <i className="fi fi-rr-play-circle text-white text-xl opacity-75" />
+                  </div>
+                </div>
               ) : (
                 <img
                   src={story.mediaUrl}
@@ -276,10 +280,33 @@ const Stories = ({ isAdmin }) => {
 
       {currentStory && (
         <div
-          className="fixed top-0 left-0 w-full h-full bg-black bg-opacity-80 flex items-center justify-between z-50"
+          className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center"
           onClick={closeStory}
         >
-          {/* Left Arrow */}
+          <div
+            className="relative w-full h-full md:w-auto md:h-auto md:max-w-3xl md:max-h-[90vh]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {currentStory.mediaType === 'video' ? (
+              <video
+                src={currentStory.mediaUrl}
+                className="w-full h-full object-contain"
+                controls
+                playsInline
+                controlsList="nodownload"
+                preload="metadata"
+                webkit-playsinline="true"
+                x-webkit-airplay="allow"
+                autoPlay
+              />
+            ) : (
+              <img
+                src={currentStory.mediaUrl}
+                alt="Story"
+                className="w-full h-full object-contain"
+              />
+            )}
+          </div>
           <button
             className="absolute left-4 top-1/2 -translate-y-1/2 text-black hover:text-gray-300 z-10 p-4"
             onClick={handlePrevStory}
@@ -299,49 +326,6 @@ const Stories = ({ isAdmin }) => {
               />
             </svg>
           </button>
-
-          {/* Story Content */}
-          <div
-            className="relative mx-auto bg-white p-4 rounded-lg w-full max-w-3xl h-full max-h-[90vh] flex flex-col items-center justify-center"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              className="absolute top-2 right-2 text-gray-600 text-2xl hover:text-red-500 z-10"
-              onClick={closeStory}
-            >
-              &times;
-            </button>
-
-            {/* Story Counter */}
-            <div className="absolute top-4 left-4 text-gray-600 text-sm">
-              {currentIndex + 1} / {stories.length}
-            </div>
-
-            {/* Media Container */}
-            <div className="w-full h-full flex items-center justify-center overflow-hidden">
-              {currentStory.mediaType === 'video' ? (
-                <video
-                  src={currentStory.mediaUrl}
-                  className="w-full h-full object-contain"
-                  controls
-                  autoPlay
-                />
-              ) : (
-                <img
-                  src={currentStory.mediaUrl}
-                  alt="Story"
-                  className="w-full h-full object-contain"
-                />
-              )}
-            </div>
-
-            {/* Story Info */}
-            <div className="absolute bottom-4 left-4 text-gray-600 text-sm">
-              {formatTimeAgo(currentStory.timestamp)}
-            </div>
-          </div>
-
-          {/* Right Arrow */}
           <button
             className="absolute right-4 top-1/2 -translate-y-1/2 text-black hover:text-gray-300 z-10 p-4"
             onClick={handleNextStory}

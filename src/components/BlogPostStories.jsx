@@ -237,10 +237,15 @@ const BlogPostStories = ({ blogId }) => {
               }}
             >
               {story.mediaType === 'video' ? (
-                <VideoThumbnail
-                  src={story.mediaUrl}
-                  className="w-full h-full object-cover rounded-full"
-                />
+                <div className="relative w-full h-full">
+                  <VideoThumbnail
+                    src={story.mediaUrl}
+                    className="w-full h-full object-cover rounded-full"
+                  />
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <i className="fi fi-rr-play-circle text-white text-xl opacity-75" />
+                  </div>
+                </div>
               ) : (
                 <img
                   src={story.mediaUrl}
@@ -248,7 +253,6 @@ const BlogPostStories = ({ blogId }) => {
                   alt="story"
                 />
               )}
-              {/* Delete button remains the same */}
             </div>
             <p className="text-[10px] text-gray-600 mt-1">
               {formatTimeAgo(story.timestamp)}
@@ -260,9 +264,34 @@ const BlogPostStories = ({ blogId }) => {
       {/* Story Viewer Modal */}
       {currentStory && (
         <div
-          className="fixed inset-0 bg-black/80 z-50 flex items-center justify-between"
+          className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center"
           onClick={() => setCurrentStory(null)}
         >
+          <div
+            className="relative w-full h-full md:w-auto md:h-auto md:max-w-3xl md:max-h-[90vh]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {currentStory.mediaType === 'video' ? (
+              <video
+                src={currentStory.mediaUrl}
+                className="w-full h-full object-contain"
+                controls
+                playsInline
+                controlsList="nodownload"
+                preload="metadata"
+                webkit-playsinline="true"
+                x-webkit-airplay="allow"
+                autoPlay
+              />
+            ) : (
+              <img
+                src={currentStory.mediaUrl}
+                alt="story"
+                className="w-full h-full object-contain"
+              />
+            )}
+          </div>
+
           {/* Left Arrow */}
           <button
             className="absolute left-4 top-1/2 -translate-y-1/2 text-white hover:text-gray-300 z-10 p-4"
@@ -283,56 +312,6 @@ const BlogPostStories = ({ blogId }) => {
               />
             </svg>
           </button>
-
-          {/* Story Content */}
-          <div
-            className="relative mx-auto bg-white p-4 rounded-lg w-full max-w-3xl h-full max-h-[90vh] flex flex-col items-center justify-center"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              className="absolute top-2 right-2 text-gray-600 text-2xl hover:text-red-500 z-10"
-              onClick={() => setCurrentStory(null)}
-            >
-              &times;
-            </button>
-
-            {/* Story Counter */}
-            <div className="absolute bottom-4 left-4 text-gray-600 text-sm">
-              {formatTimeAgo(currentStory.timestamp)}
-            </div>
-
-            {/* Media Container */}
-            <div className="w-full h-full flex items-center justify-center overflow-hidden">
-              {currentStory.mediaType === 'video' ? (
-                <video
-                  src={currentStory.mediaUrl}
-                  className="max-w-full max-h-[80vh] rounded"
-                  controls
-                  playsInline
-                  controlsList="nodownload"
-                  preload="metadata"
-                  webkit-playsinline="true"
-                  autoPlay
-                />
-              ) : (
-                <img
-                  src={currentStory.mediaUrl}
-                  alt="story"
-                  className="max-w-full max-h-[80vh] rounded object-contain"
-                />
-              )}
-            </div>
-
-            {/* Delete Button in Viewer */}
-            {(isAdminHere || currentStory.uploader === userAuth?.username) && (
-              <button
-                className="absolute top-4 right-12 text-red-500 hover:text-red-600"
-                onClick={() => handleDeleteStory(currentStory.id)}
-              >
-                <i className="fi fi-rr-trash text-xl"></i>
-              </button>
-            )}
-          </div>
 
           {/* Right Arrow */}
           <button
