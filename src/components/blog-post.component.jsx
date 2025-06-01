@@ -201,7 +201,7 @@ const BlogPostCard = () => {
 
         <div className="px-4 py-3">
           <div className="flex items-start space-x-2">
-            <span className="font-bold">@{blogData.authorUsername}</span>
+            <span className="font-bold">@TheCongress</span>
             <p className="text-sm">{caption}</p>
           </div>
 
