@@ -236,11 +236,13 @@ const BlogPostStories = ({ blogId }) => {
                 setCurrentStory(story);
               }}
             >
+              // Replace the story preview section:
               {story.mediaType === 'video' ? (
                 <div className="relative w-full h-full">
-                  <VideoThumbnail
+                  <video
                     src={story.mediaUrl}
                     className="w-full h-full object-cover rounded-full"
+                    muted
                   />
                   <div className="absolute inset-0 flex items-center justify-center">
                     <i className="fi fi-rr-play-circle text-white text-xl opacity-75" />
@@ -249,10 +251,33 @@ const BlogPostStories = ({ blogId }) => {
               ) : (
                 <img
                   src={story.mediaUrl}
+                  alt="Story"
                   className="w-full h-full object-cover rounded-full"
-                  alt="story"
                 />
               )}
+              // Replace the story viewer modal:
+              {currentStory && (
+                <div className="fixed top-0 left-0 w-full h-full bg-black bg-opacity-80 flex items-center justify-between z-50">
+                  <div className="relative mx-auto bg-white p-4 rounded-lg w-full max-w-3xl h-full max-h-[90vh] flex flex-col items-center justify-center">
+                    {currentStory.mediaType === 'video' ? (
+                      <video
+                        src={currentStory.mediaUrl}
+                        className="w-full h-full object-contain"
+                        controls
+                        autoPlay
+                        playsInline
+                      />
+                    ) : (
+                      <img
+                        src={currentStory.mediaUrl}
+                        alt="Story"
+                        className="w-full h-full object-contain"
+                      />
+                    )}
+                  </div>
+                  {/* Keep existing navigation buttons */}
+                </div>
+              )}{' '}
             </div>
             <p className="text-[10px] text-gray-600 mt-1">
               {formatTimeAgo(story.timestamp)}
