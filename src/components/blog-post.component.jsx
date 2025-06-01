@@ -6,7 +6,7 @@ import { UserContext } from '../App';
 import { useAdmin } from '../contexts/AdminContext';
 import { Menu } from '@headlessui/react';
 import BlogEditModal from './BlogEditModal';
-import BlogPostStories from './BlogPostStories';
+import Stories from './StoriesComponent';
 
 const BlogPostCard = () => {
   const [pricing, setPricing] = useState([]);
@@ -194,7 +194,7 @@ const BlogPostCard = () => {
         </div>
 
         <hr />
-        <BlogPostStories blogId={id} />
+        <Stories dataPath={`blog/${id}/stories`} />
         <hr />
 
         <div className="px-4 py-3">

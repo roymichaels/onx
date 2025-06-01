@@ -129,7 +129,7 @@ const HomePage = () => {
       <AnimationWrapper>
         <section className="h-container flex flex-col items-center gap-10">
           <div className="flex gap-6 overflow-x-auto py-4 px-2 w-full">
-            <Stories isAdmin={isAdmin} />
+            <Stories dataPath="stories" />
           </div>
 
           <h2 className="text-2xl font-semibold -mb-4 mt-2 px-2 w-full">
