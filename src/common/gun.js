@@ -9,8 +9,6 @@ import 'gun/lib/webrtc';
 export const gun = Gun({
   peers: ['https://gun-manhattan.herokuapp.com/gun'],
   localStorage: false,
-  radisk: false,
-  radiskGlobal: false,
 });
 
 export const user = gun.user().recall({ sessionStorage: true });
@@ -50,6 +48,16 @@ export const fetchBlog = async (id, setBlogData) => {
   const meta = await new Promise((resolve) => blogRef.once(resolve));
   if (!meta || typeof meta !== 'object') return;
 
+  // Check if user is verified or if the post is public
+  const currentUser = user.is;
+  const isVerified = currentUser?.verified || false;
+  const canViewPost = !meta.isUserVerified || isVerified;
+
+  if (!canViewPost) {
+    throw new Error('This post is only visible to verified users');
+  }
+
+  // Simplify banner structure
   const banner = [
     {
       url: meta.banner,
@@ -57,56 +65,35 @@ export const fetchBlog = async (id, setBlogData) => {
     },
   ];
 
+  // Fetch tags
   const tags = [];
   await new Promise((resolve) => {
     blogRef
       .get('tags')
       .map()
       .once((tag) => {
-        if (tag && typeof tag === 'string' && !tags.includes(tag))
+        if (tag && typeof tag === 'string' && !tags.includes(tag)) {
           tags.push(tag);
+        }
       });
     setTimeout(resolve, 200);
   });
 
-  const blocks = [];
-  await new Promise((resolve) => {
-    blogRef
-      .get('blocks')
-      .map()
-      .once(async (block, key) => {
-        if (block && typeof block === 'object') {
-          let data = block.data;
-          if (data && data['#']) {
-            data = await new Promise((r) => gun.get(data['#']).once(r));
-          }
-
-          if (block.type === 'image' && data?.file?.['#']) {
-            const fileData = await new Promise((r) =>
-              gun.get(data.file['#']).once(r)
-            );
-            data = { ...data, file: fileData };
-          }
-
-          blocks.push({
-            type: block.type,
-            data,
-            order: block.order || parseInt(key) || 0,
-            key: key?.toString() || '',
-          });
-        }
-      });
-    setTimeout(resolve, 500);
-  });
-
-  blocks.sort((a, b) => (a.order || 0) - (b.order || 0));
-
+  // Return the blog data
   setBlogData({
     ...meta,
     banner,
     tags,
-    blocks,
+    authorUsername: meta.authorUsername || 'הקונגרס הציוני', // Fallback to default name
+    isUserVerified: meta.isUserVerified || false,
   });
+};
+
+// Add a helper function to check if user can view content
+export const canUserViewContent = (content) => {
+  const currentUser = user.is;
+  const isVerified = currentUser?.verified || false;
+  return !content.isUserVerified || isVerified;
 };
 
 export const fetchAllUserCategories = async (callback) => {
@@ -130,14 +117,34 @@ export const fetchAllUserCategories = async (callback) => {
 
 export const fetchBlogsByCategory = (categoryKey, callback) => {
   const normalizedCategory = (categoryKey || '').trim().toLowerCase();
+  const currentUser = user.is;
+  const isVerified = currentUser?.verified || false;
+
   gun
     .get('blog')
     .map()
     .once(async (blog, key) => {
       if (!blog || typeof blog !== 'object' || !blog.blog_id) return;
+
+      // Skip if category doesn't match
       const blogCategory = (blog.category || '').trim().toLowerCase();
       if (blogCategory !== normalizedCategory) return;
-      const fullBlog = { ...blog };
+
+      // Skip if user can't view this post
+      if (blog.isUserVerified && !isVerified) return;
+
+      const fullBlog = {
+        ...blog,
+        authorUsername: blog.authorUsername || 'הקונגרס הציוני',
+        banner: [
+          {
+            url: blog.banner,
+            type: blog.banner?.endsWith('.mp4') ? 'video' : 'image',
+          },
+        ],
+      };
+
+      // Fetch tags
       const tagsArr = [];
       await new Promise((resolve) => {
         gun
@@ -149,28 +156,8 @@ export const fetchBlogsByCategory = (categoryKey, callback) => {
           });
         setTimeout(resolve, 100);
       });
+
       fullBlog.tags = tagsArr;
-      const authorRef = gun.get(`blog/${blog.blog_id}`).get('author');
-      await new Promise((resolve) => {
-        authorRef.once((author) => {
-          if (!author) return resolve();
-          const pub = author['#']?.split('/')[1];
-          if (!pub) return resolve();
-          gun
-            .get(`user/${pub}`)
-            .get('alias')
-            .once((alias) => {
-              if (alias) fullBlog.authorUsername = alias;
-            });
-          gun
-            .get(`user/${pub}`)
-            .get('profile_img')
-            .once((img) => {
-              if (img) fullBlog.authorProfileImg = img;
-              resolve();
-            });
-        });
-      });
       callback(fullBlog);
     });
 };
@@ -180,24 +167,42 @@ export const fetchBlogsByUser = (alias, callback) => {
     const pubKey = Object.keys(node).find((key) => key.startsWith('~'));
     if (!pubKey) return;
     const cleanPub = pubKey.slice(1);
+
     gun
       .get(`user/${cleanPub}`)
       .get('posts')
       .map()
       .once(async (data) => {
         if (!data || !data.blog_id) return;
-        let tagsArr = [];
-        await new Promise((resolve) => {
-          gun
-            .get(`blog/${data.blog_id}`)
-            .get('tags')
-            .map()
-            .once((tag) => {
-              if (tag && !tagsArr.includes(tag)) tagsArr.push(tag);
-            });
-          setTimeout(resolve, 100);
-        });
-        callback({ ...data, tags: tagsArr });
+
+        // Fetch complete blog data
+        const blogRef = gun.get(`blog/${data.blog_id}`);
+        const blogData = await new Promise((resolve) => blogRef.once(resolve));
+
+        if (!blogData) return;
+
+        // Structure the data consistently
+        const fullBlog = {
+          ...blogData,
+          blog_id: data.blog_id,
+          banner: Array.isArray(blogData.banner)
+            ? blogData.banner
+            : [
+                {
+                  url: blogData.banner,
+                  type: blogData.banner?.endsWith('.mp4') ? 'video' : 'image',
+                },
+              ],
+          title: blogData.title || '',
+          caption: blogData.caption || '',
+          strainType: blogData.strainType || '',
+          tags: blogData.tags || [],
+          category: blogData.category || '',
+          authorUsername: blogData.authorUsername || 'הקונגרס הציוני',
+          createdAt: blogData.createdAt || new Date().toISOString(),
+        };
+
+        callback(fullBlog);
       });
   });
 };

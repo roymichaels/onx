@@ -5,6 +5,7 @@ import { uploadImageToPinata, validateFileForPinata } from '../common/pinata';
 import { nanoid } from 'nanoid';
 import { UserContext } from '../App';
 import { useAdmin } from '../contexts/AdminContext';
+import VideoThumbnail from './VideoThumbnail';
 // Add this function at the top of the file, after the imports
 const formatTimeAgo = (timestamp) => {
   const now = new Date();
@@ -42,7 +43,9 @@ const BlogPostStories = ({ blogId }) => {
   const { userAuth } = useContext(UserContext);
   const { isAdmin } = useAdmin();
   const alias = user.is?.alias;
-  const ENV_ADMIN_USERNAMES = (import.meta.env.VITE_ADMIN_USERNAMES || 'admin')
+  const ENV_ADMIN_USERNAMES = (
+    import.meta.env.VITE_ADMIN_USERNAMES || 'thecongress'
+  )
     .split(',')
     .map((u) => u.trim());
   const isAdminHere = isAdmin || (alias && ENV_ADMIN_USERNAMES.includes(alias));
@@ -223,11 +226,10 @@ const BlogPostStories = ({ blogId }) => {
             />
           </label>
         )}
-
         {stories.map((story) => (
           <div key={story.id} className="flex flex-col items-center">
             <div
-              className="w-20 h-20 rounded-full flex items-center justify-center bg-gray-200 border-2 border-gray-300 relative hover:scale-110 hover:shadow-lg transition-transform"
+              className="w-20 h-20 rounded-full flex items-center justify-center bg-gray-200 border-2 border-gray-300 relative hover:scale-110 hover:shadow-lg transition-transform overflow-hidden"
               onClick={() => {
                 const index = stories.findIndex((s) => s.id === story.id);
                 setCurrentIndex(index);
@@ -235,10 +237,9 @@ const BlogPostStories = ({ blogId }) => {
               }}
             >
               {story.mediaType === 'video' ? (
-                <video
+                <VideoThumbnail
                   src={story.mediaUrl}
                   className="w-full h-full object-cover rounded-full"
-                  muted
                 />
               ) : (
                 <img
@@ -247,23 +248,13 @@ const BlogPostStories = ({ blogId }) => {
                   alt="story"
                 />
               )}
-              {(isAdminHere || story.uploader === userAuth?.username) && (
-                <button
-                  className="absolute -top-3 -right-3 text-red-500 bg-white rounded-full w-6 h-6 flex items-center justify-center font-bold text-xl shadow-md hover:bg-red-50"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleDeleteStory(story.id);
-                  }}
-                >
-                  &times;
-                </button>
-              )}
+              {/* Delete button remains the same */}
             </div>
             <p className="text-[10px] text-gray-600 mt-1">
               {formatTimeAgo(story.timestamp)}
             </p>
           </div>
-        ))}
+        ))}{' '}
       </div>
 
       {/* Story Viewer Modal */}

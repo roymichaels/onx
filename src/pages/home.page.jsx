@@ -160,8 +160,8 @@ const HomePage = () => {
                           <img
                             src={
                               Array.isArray(blog.banner)
-                                ? blog.banner[0]?.url || blog.banner[0]
-                                : blog.banner?.url || blog.banner
+                                ? blog.banner[0]?.url
+                                : blog.banner
                             }
                             alt={blog.title}
                             className="w-full h-full object-cover"
@@ -174,19 +174,30 @@ const HomePage = () => {
                       </div>
 
                       <div className="p-4 flex flex-col gap-1">
+                        {/* Strain Type Badge - New */}
+                        {blog.strainType && (
+                          <span className="inline-block px-2 py-1 text-xs font-semibold rounded bg-gray-100 text-gray-600 mb-2">
+                            {blog.strainType.charAt(0).toUpperCase() +
+                              blog.strainType.slice(1)}
+                          </span>
+                        )}
+
+                        {/* Category */}
                         {blog.category && (
                           <span className="text-xs text-gray-500 uppercase font-semibold tracking-wide">
                             {blog.category}
                           </span>
                         )}
 
+                        {/* Title - Updated */}
                         <h2 className="text-lg font-semibold leading-tight line-clamp-2">
                           {blog.title}
                         </h2>
 
-                        {blog.des && (
+                        {/* Caption - Updated */}
+                        {blog.caption && (
                           <p className="text-gray-600 text-sm line-clamp-3">
-                            {blog.des}
+                            {blog.caption}
                           </p>
                         )}
 

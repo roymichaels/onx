@@ -1,12 +1,9 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { toast } from 'react-hot-toast';
-import { gun, fetchBlog, user } from '../common/gun';
-import EditorJS from '@editorjs/editorjs';
-import { tools } from './tools.component';
+import { gun, user } from '../common/gun';
 import { uploadImageToPinata } from '../common/pinata';
 import CategorySelector from './CategorySelector';
 import { nanoid } from 'nanoid';
-import BlogPostStories from './BlogPostStories';
 import { useNavigate } from 'react-router-dom';
 
 const BlogEditModal = ({ blog = {}, onClose, onSave }) => {
@@ -16,17 +13,24 @@ const BlogEditModal = ({ blog = {}, onClose, onSave }) => {
   const [progress, setProgress] = useState(0);
   const [uploadStatus, setUploadStatus] = useState('');
   const [formData, setFormData] = useState({
-    title: blog.title || '',
-    des: blog.des || '',
-    category: blog.category || '',
-    banner: blog.banner || '',
-    tags: blog.tags || [],
-    blocks: blog.blocks || [],
+    title: blog?.title || '',
+    caption: blog?.caption || '',
+    category: blog?.category || '',
+    strainType: blog?.strainType || '', // Add strain type
+    banner: Array.isArray(blog?.banner)
+      ? blog.banner[0]?.url
+      : blog?.banner || '',
+    tags: Array.isArray(blog?.tags) ? blog.tags : [],
   });
   const [tagInput, setTagInput] = useState('');
   const [categories, setCategories] = useState([]);
-  const editorRef = useRef(null);
-  const editorContainerRef = useRef(null);
+
+  const strainTypes = [
+    { value: '', label: 'Select strain type (optional)' },
+    { value: 'indica', label: 'Indica' },
+    { value: 'sativa', label: 'Sativa' },
+    { value: 'hybrid', label: 'Hybrid' },
+  ];
 
   useEffect(() => {
     const loadCategories = () => {
@@ -41,65 +45,19 @@ const BlogEditModal = ({ blog = {}, onClose, onSave }) => {
     };
 
     loadCategories();
-
-    if (isEditing) {
-      fetchBlog(blog.blog_id, (data) => {
-        if (data) {
-          setFormData({
-            title: data.title || '',
-            des: data.des || '',
-            banner: data.banner?.[0]?.url || data.banner || '',
-            tags: data.tags || [],
-            category: data.category || '',
-            blocks: data.blocks || [],
-          });
-        }
-      });
-    }
-  }, [blog.blog_id, isEditing]);
-
-  useEffect(() => {
-    if (!editorRef.current && editorContainerRef.current) {
-      const initializeEditor = async () => {
-        try {
-          editorRef.current = new EditorJS({
-            holder: editorContainerRef.current,
-            tools,
-            data: { blocks: formData.blocks },
-            placeholder: 'Start writing your content...',
-            onChange: async () => {
-              try {
-                const data = await editorRef.current.save();
-                setFormData((prev) => ({ ...prev, blocks: data.blocks }));
-              } catch (err) {
-                console.error('Editor save error:', err);
-              }
-            },
-          });
-
-          await editorRef.current.isReady;
-        } catch (err) {
-          console.error('Editor initialization error:', err);
-          toast.error('Failed to initialize editor');
-        }
-      };
-
-      initializeEditor();
-    }
-
-    return () => {
-      if (editorRef.current?.destroy) {
-        editorRef.current.destroy();
-        editorRef.current = null;
-      }
-    };
   }, []);
 
   const updateProgress = (value) => {
-    setProgress(value);
-    return new Promise((resolve) => setTimeout(resolve, 100)); // Smooth transitions
+    return new Promise((resolve) => {
+      setProgress(value);
+      // Use double RAF for reliable UI updates
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          setTimeout(resolve, 100);
+        });
+      });
+    });
   };
-
   const handleBannerUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -119,6 +77,13 @@ const BlogEditModal = ({ blog = {}, onClose, onSave }) => {
     }
   };
 
+  const handleStrainTypeChange = (e) => {
+    setFormData((prev) => ({
+      ...prev,
+      strainType: e.target.value,
+    }));
+  };
+
   const handlePublish = async () => {
     if (isPublishing) return;
     setIsPublishing(true);
@@ -126,160 +91,153 @@ const BlogEditModal = ({ blog = {}, onClose, onSave }) => {
     setUploadStatus('Starting...');
 
     try {
-      // Step 1: Username check - 5%
-      setUploadStatus('Checking credentials...');
-      const alias = await new Promise((resolve) =>
-        user.get('alias').once(resolve)
-      );
-      if (!alias || typeof alias !== 'string')
-        throw new Error('Missing or invalid username');
-      await updateProgress(5);
-
-      // Step 2: Validation - 10%
-      setUploadStatus('Validating inputs...');
+      // Validation checks
       if (!user.is) throw new Error('Please sign in first');
       if (!formData.title.trim()) throw new Error('Title is required');
-      if (!formData.banner) throw new Error('Banner is required');
-      if (!formData.des.trim()) throw new Error('Description is required');
+      if (!formData.caption.trim()) throw new Error('Content is required');
+      if (!formData.banner) throw new Error('Photo or video is required');
       if (!formData.category) throw new Error('Category is required');
-      await updateProgress(10);
 
-      // Step 3: Editor content - 15%
-      setUploadStatus('Getting editor content...');
-      const editorData = await editorRef.current.save();
-      if (!editorData.blocks.length) throw new Error('Content is required');
-      await updateProgress(15);
-
-      // Step 4: Clean blocks - 20%
-      setUploadStatus('Processing content blocks...');
-      const cleanBlocks = editorData.blocks.reduce((acc, block, i) => {
-        try {
-          if (!block || typeof block !== 'object') return acc;
-          if (typeof block.type !== 'string' || typeof block.data !== 'object')
-            return acc;
-          const newBlock = { ...block, order: i };
-          if (block.type === 'image') {
-            const fileUrl = block.data.file?.url || block.data.file;
-            if (typeof fileUrl === 'string') newBlock.data.file = fileUrl;
-            else return acc;
-          }
-          JSON.stringify(newBlock.data);
-          acc.push(newBlock);
-        } catch (error) {
-          console.error('Error processing block:', error);
-        }
-        return acc;
-      }, []);
       await updateProgress(20);
 
-      // Step 5: Blog ID and metadata prep - 25%
-      setUploadStatus('Preparing metadata...');
+      // Prepare blog data
       const blogID = isEditing ? blog.blog_id : nanoid();
       const blogRef = gun.get(`blog/${blogID}`);
-      const blogMeta = {
+
+      const blogData = {
         blog_id: blogID,
-        type: 'article',
+        type: 'post',
         title: formData.title.trim(),
+        caption: formData.caption.trim(),
         banner: formData.banner,
-        des: formData.des.trim(),
+        category: formData.category,
+        strainType: formData.strainType, // Add strain type
+        authorPub: '@TheCongress', // Hardcoded congress user
+        authorUsername: 'הקונגרס הציוני', // Add display name
         createdAt: isEditing ? blog.createdAt : new Date().toISOString(),
         updatedAt: new Date().toISOString(),
-        authorUsername: alias,
-        authorPub: user.is.pub,
-        category: formData.category.trim(),
-        activity: blog.activity || {
-          total_likes: 0,
-          total_comments: 0,
-          total_reads: 0,
-        },
-        blockCount: cleanBlocks.length,
+        isUserVerified: user.is?.verified || false, // Add verification status
       };
-      await updateProgress(25);
 
-      // Step 6: Save metadata - 35%
-      setUploadStatus('Saving metadata...');
-      await new Promise((resolve, reject) => {
-        blogRef.put(blogMeta, (ack) => {
-          if (ack.err) reject(new Error(ack.err));
-          else resolve();
-        });
-      });
-      await updateProgress(35);
+      await updateProgress(40);
 
-      // Step 7: Save tags - 45%
-      setUploadStatus('Saving tags...');
-      const tagPromises = formData.tags.map((tag, i) => {
-        if (tag?.trim()) {
-          return new Promise((resolve) => {
-            blogRef.get('tags').get(`tag-${i}`).put(tag.trim(), resolve);
-          });
-        }
-        return Promise.resolve();
-      });
-      await Promise.all(tagPromises);
-      await updateProgress(45);
-
-      // Step 8: Save blocks - 45% to 90%
-      setUploadStatus('Saving content blocks...');
-      let completedBlocks = 0;
-      const totalBlocks = cleanBlocks.length;
-      const blockPromises = cleanBlocks.map((block, i) => {
-        return new Promise((resolve) => {
-          blogRef
-            .get('blocks')
-            .get(`block-${i}`)
-            .put(block, (ack) => {
-              completedBlocks++;
-              const blockProgress = Math.floor(
-                45 + (completedBlocks / totalBlocks) * 45
-              );
-              console.log(
-                `Block ${completedBlocks}/${totalBlocks} saved, progress: ${blockProgress}%`
-              );
-              updateProgress(blockProgress);
-              setUploadStatus(`Saving block ${completedBlocks}/${totalBlocks}`);
-              resolve(ack);
+      // Save main data with retries
+      setUploadStatus('Saving post...');
+      let retries = 3;
+      while (retries > 0) {
+        try {
+          // First, try to put the data
+          await new Promise((resolve, reject) => {
+            const timeout = setTimeout(
+              () => reject(new Error('Timeout')),
+              30000
+            );
+            blogRef.put(blogData, (ack) => {
+              clearTimeout(timeout);
+              if (ack.err) reject(new Error(ack.err));
+              else resolve(ack);
             });
-        });
-      });
-      await Promise.all(blockPromises);
+          });
 
-      // Step 9: Link to user profile - 90% to 95%
-      if (!isEditing) {
-        setUploadStatus('Linking to profile...');
-        await updateProgress(92);
+          // Verify the data was saved by reading it back
+          const savedData = await new Promise((resolve) => {
+            blogRef.once((data) => resolve(data));
+          });
 
-        const userRef = gun.get(`user/${user.is.pub}`);
-        await new Promise((resolve) => {
-          blogRef.get('author').put(
-            {
-              pub: user.is.pub,
-              alias: user.is.alias,
-            },
-            resolve
-          );
-        });
-        await updateProgress(95);
+          if (savedData && savedData.blog_id === blogID) {
+            break; // Data was saved successfully
+          }
+
+          throw new Error('Data verification failed');
+        } catch (error) {
+          retries--;
+          if (retries === 0) throw error;
+          await new Promise((resolve) => setTimeout(resolve, 2000));
+        }
       }
 
-      // Step 10: Final steps - 95% to 100%
-      setUploadStatus('Completing...');
-      toast.success(isEditing ? 'Post updated!' : 'Post published!');
-      onSave({ ...blogMeta, blocks: cleanBlocks });
+      await updateProgress(60);
+
+      // Save tags
+      if (Array.isArray(formData.tags) && formData.tags.length > 0) {
+        setUploadStatus('Saving tags...');
+        const tagsRef = blogRef.get('tags');
+
+        // Clear existing tags if editing
+        if (isEditing) {
+          await new Promise((resolve) => {
+            tagsRef.map().once((_, key) => {
+              tagsRef.get(key).put(null);
+            });
+            setTimeout(resolve, 1000);
+          });
+        }
+
+        // Save new tags with verification
+        await Promise.all(
+          formData.tags.map((tag, i) =>
+            tag?.trim()
+              ? new Promise((resolve, reject) => {
+                  const timeout = setTimeout(
+                    () => reject(new Error('Tag timeout')),
+                    15000
+                  );
+                  tagsRef.get(`tag-${i}`).put(tag.trim(), (ack) => {
+                    clearTimeout(timeout);
+                    if (ack.err) reject(new Error(ack.err));
+                    else resolve();
+                  });
+                })
+              : Promise.resolve()
+          )
+        );
+      }
+
+      await updateProgress(80);
+
+      // Link to user profile
+      if (!isEditing) {
+        setUploadStatus('Finalizing...');
+        await new Promise((resolve, reject) => {
+          const timeout = setTimeout(
+            () => reject(new Error('Profile link timeout')),
+            15000
+          );
+          gun
+            .get(`user/${user.is.pub}/posts`)
+            .set({ blog_id: blogID }, (ack) => {
+              clearTimeout(timeout);
+              if (ack.err) reject(new Error(ack.err));
+              else resolve();
+            });
+        });
+      }
+
       await updateProgress(100);
 
-      // Add a small delay before navigation
-      await new Promise((resolve) => setTimeout(resolve, 500));
+      toast.success(isEditing ? 'Post updated!' : 'Post published!');
+      onSave({ ...blogData, tags: formData.tags || [] });
 
-      // Navigate
+      await new Promise((resolve) => setTimeout(resolve, 1000));
       navigate(`/blog/${blogID}`);
     } catch (error) {
       console.error('Publishing error:', error);
       toast.error(error.message || 'Failed to publish');
+      setProgress(0);
     } finally {
       setIsPublishing(false);
+      setUploadStatus('');
     }
   };
+
+  const handleCaption = (e) => {
+    const text = e.target.value;
+    setFormData((prev) => ({
+      ...prev,
+      caption: text,
+    }));
+  };
+
   const handleTagAdd = () => {
     const clean = tagInput.trim();
     if (clean && !formData.tags.includes(clean)) {
@@ -331,53 +289,78 @@ const BlogEditModal = ({ blog = {}, onClose, onSave }) => {
         </div>
 
         {/* Content */}
-        <div className="flex-1 px-6 py-4 overflow-y-auto space-y-4">
-          {/* Banner Upload */}
-          <div className="w-28 h-28 mx-auto relative border border-gray-200 rounded-xl overflow-hidden hover:border-gray-300 transition-colors">
-            {formData.banner ? (
-              <img
-                src={formData.banner}
-                alt="Banner"
-                className="object-cover w-full h-full"
-              />
-            ) : (
-              <div className="flex items-center justify-center h-full text-gray-400">
-                <i className="fi fi-rr-image text-3xl"></i>
-              </div>
-            )}
+        <div className="flex-1 p-4 overflow-y-auto">
+          {/* Title input - New */}
+          <div className="mb-4">
             <input
-              type="file"
-              accept="image/*"
-              onChange={handleBannerUpload}
-              className="absolute inset-0 opacity-0 cursor-pointer"
+              type="text"
+              className="w-full p-3 border border-gray-200 rounded-lg focus:outline-none focus:border-gray-300"
+              placeholder="Post title..."
+              value={formData.title}
+              onChange={(e) =>
+                setFormData((prev) => ({ ...prev, title: e.target.value }))
+              }
               disabled={isPublishing}
             />
           </div>
 
-          {/* Title & Description */}
-          <input
-            className="input-box w-full text-sm"
-            placeholder="Title"
-            value={formData.title}
-            onChange={(e) =>
-              setFormData((prev) => ({ ...prev, title: e.target.value }))
-            }
-            disabled={isPublishing}
-          />
-          <textarea
-            className="input-box w-full text-sm resize-none"
-            rows={2}
-            placeholder="Short description"
-            value={formData.des}
-            onChange={(e) =>
-              setFormData((prev) => ({ ...prev, des: e.target.value }))
-            }
-            disabled={isPublishing}
-          />
+          {/* Strain Type Dropdown - New */}
+          <div className="mb-4">
+            <select
+              className="w-full p-3 border border-gray-200 rounded-lg focus:outline-none focus:border-gray-300"
+              value={formData.strainType}
+              onChange={handleStrainTypeChange}
+              disabled={isPublishing}
+            >
+              {strainTypes.map((type) => (
+                <option key={type.value} value={type.value}>
+                  {type.label}
+                </option>
+              ))}
+            </select>
+          </div>
 
-          {/* Category */}
-          <div className="w-full">
-            <p className="text-sm font-semibold mb-1">Category</p>
+          {/* Instagram-style Banner Upload */}
+          <div
+            className="w-full h-64 aspect-square mb-4 relative border-2 border-dashed border-gray-300 rounded-lg overflow-hidden hover:border-gray-400 transition-colors cursor-pointer"
+            onClick={() => document.getElementById('banner-upload').click()}
+          >
+            {formData.banner ? (
+              <img
+                src={formData.banner}
+                alt="Post"
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <div className="absolute inset-0 flex flex-col items-center justify-center text-gray-400">
+                <i className="fi fi-rr-picture text-4xl mb-2"></i>
+                <p className="text-sm">Click to upload photo or video</p>
+                <p className="text-xs mt-1">Tap anywhere to select</p>
+              </div>
+            )}
+            <input
+              id="banner-upload"
+              type="file"
+              accept="image/*,video/*"
+              onChange={handleBannerUpload}
+              className="hidden"
+              disabled={isPublishing}
+            />
+          </div>
+
+          {/* Caption textarea - Update placeholder */}
+          <div className="mb-4">
+            <textarea
+              className="w-full min-h-[100px] p-3 border border-gray-200 rounded-lg resize-none focus:outline-none focus:border-gray-300"
+              placeholder="Write post content..."
+              value={formData.caption}
+              onChange={handleCaption}
+              disabled={isPublishing}
+            />
+          </div>
+
+          {/* Category Selection */}
+          <div className="mb-4">
             <CategorySelector
               categories={categories}
               selectedCategory={formData.category}
@@ -430,15 +413,6 @@ const BlogEditModal = ({ blog = {}, onClose, onSave }) => {
                 </span>
               ))}
             </div>
-          </div>
-
-          {/* Editor */}
-          <div>
-            <label className="text-sm font-medium">Content</label>
-            <div
-              ref={editorContainerRef}
-              className="border border-gray-300 rounded p-2 min-h-[200px]"
-            />
           </div>
         </div>
 

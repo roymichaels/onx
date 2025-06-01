@@ -65,8 +65,7 @@ const UserNavigationPanel = () => {
             className="w-10 h-10 rounded-full object-cover"
           />
           <div>
-            <h2 className="font-medium text-black">{username}</h2>
-            <p className="text-dark-grey text-sm">@{username}</p>
+            <p className="text-dark-grey text-xl font-bold">@{username}</p>
           </div>
         </div>
 
