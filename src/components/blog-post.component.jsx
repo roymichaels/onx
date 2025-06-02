@@ -19,7 +19,7 @@ const formatRelativeTime = (dateString) => {
   return date.toLocaleDateString();
 };
 
-const postPostCard = () => {
+const PostPostCard = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { isAdmin, adminChecked } = useAdmin();
@@ -216,7 +216,19 @@ const postPostCard = () => {
         {/* Caption */}
         {postData.caption && (
           <div className="px-4 pt-2">
-            <p className="text-sm text-gray-600">{postData.caption}</p>
+            <div
+              className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap break-words"
+              dir="rtl"
+              dangerouslySetInnerHTML={{
+                __html: postData.caption
+                  .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') // bold **text**
+                  .replace(
+                    /\[(.*?)\]\((.*?)\)/g,
+                    '<a href="$2" class="text-blue-600 underline" target="_blank">$1</a>'
+                  ) // [text](url)
+                  .replace(/\n/g, '<br />'), // line breaks
+              }}
+            ></div>
           </div>
         )}
         {/* Tags */}
@@ -270,4 +282,4 @@ const postPostCard = () => {
   );
 };
 
-export default postPostCard;
+export default PostPostCard;
