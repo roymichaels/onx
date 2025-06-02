@@ -321,33 +321,31 @@ const PostEditModal = ({ post = {}, onClose, onSave }) => {
               ))}
             </select>
           </div>
-
-          {/* Instagram-style Banner Upload */}
-          <label
-            htmlFor="banner-upload"
-            className="w-full h-64 aspect-square mb-4 relative border-2 border-dashed border-gray-300 rounded-lg overflow-hidden hover:border-gray-400 transition-colors cursor-pointer z-20"
-          >
-            {formData.banner ? (
-              <img
-                src={formData.banner}
-                alt="Post"
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <div className="absolute inset-0 flex flex-col items-center justify-center text-gray-400">
-                <i className="fi fi-rr-picture text-4xl mb-2"></i>
-                <p className="text-sm">Click to upload photo or video</p>
-                <p className="text-xs mt-1">Tap anywhere to select</p>
-              </div>
-            )}
-          </label>
-          <input
-            id="banner-upload"
-            type="file"
-            accept="image/*,video/*"
-            onChange={handleBannerUpload}
-            className="hidden"
-          />
+          <div className="w-full h-64 aspect-square mb-4 relative border-2 border-dashed border-gray-300 rounded-lg overflow-hidden hover:border-gray-400 transition-colors cursor-pointer z-20">
+            {/* Instagram-style Banner Upload */}
+            <label htmlFor="banner-upload">
+              {formData.banner ? (
+                <img
+                  src={formData.banner}
+                  alt="Post"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="absolute inset-0 flex flex-col items-center justify-center text-gray-400">
+                  <i className="fi fi-rr-picture text-4xl mb-2"></i>
+                  <p className="text-sm">Click to upload photo or video</p>
+                  <p className="text-xs mt-1">Tap anywhere to select</p>
+                </div>
+              )}
+            </label>
+            <input
+              id="banner-upload"
+              type="file"
+              accept="image/*,video/*"
+              onChange={handleBannerUpload}
+              className="hidden"
+            />
+          </div>
 
           {/* Caption textarea - Update placeholder */}
           <div className="mb-4">
