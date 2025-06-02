@@ -9,8 +9,8 @@ const Editor = () => {
   const { userAuth } = useContext(UserContext) || {};
   const username = userAuth?.username || null;
 
-  const blogStructure = {
-    blog_id: '',
+  const postStructure = {
+    post_id: '',
     title: '',
     banner: '',
     content: { blocks: [] },
@@ -19,7 +19,7 @@ const Editor = () => {
     author: { username: username || '' },
   };
 
-  const [blog, setBlog] = useState(blogStructure);
+  const [post, setpost] = useState(postStructure);
   const [editorState, setEditorState] = useState('editor');
   const [textEditor, setTextEditor] = useState({ isReady: false });
   const [contentCache, setContentCache] = useState(null);
@@ -29,8 +29,8 @@ const Editor = () => {
   return (
     <EditorContext.Provider
       value={{
-        blog,
-        setBlog,
+        post,
+        setpost,
         editorState,
         setEditorState,
         textEditor,

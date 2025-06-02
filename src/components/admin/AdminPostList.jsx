@@ -8,10 +8,10 @@ const AdminPostList = () => {
     const fetchPosts = () => {
       const fetchedPosts = [];
       gun
-        .get('blog')
+        .get('post')
         .map()
         .once((post, key) => {
-          if (post && post.blog_id) {
+          if (post && post.post_id) {
             fetchedPosts.push({ ...post, key });
           }
         });
@@ -22,8 +22,8 @@ const AdminPostList = () => {
   }, []);
 
   const handleDelete = (postId) => {
-    gun.get('blog').get(postId).put(null);
-    setPosts(posts.filter((post) => post.blog_id !== postId));
+    gun.get('post').get(postId).put(null);
+    setPosts(posts.filter((post) => post.post_id !== postId));
   };
 
   return (
@@ -34,10 +34,10 @@ const AdminPostList = () => {
       ) : (
         <ul>
           {posts.map((post) => (
-            <li key={post.blog_id}>
+            <li key={post.post_id}>
               <h3>{post.title}</h3>
               <p>{post.des}</p>
-              <button onClick={() => handleDelete(post.blog_id)}>Delete</button>
+              <button onClick={() => handleDelete(post.post_id)}>Delete</button>
               <button onClick={() => alert('Edit functionality coming soon!')}>
                 Edit
               </button>
