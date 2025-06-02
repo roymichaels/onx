@@ -325,7 +325,7 @@ const PostEditModal = ({ post = {}, onClose, onSave }) => {
           {/* Instagram-style Banner Upload */}
           <label
             htmlFor="banner-upload"
-            className="w-full h-64 aspect-square mb-4 relative border-2 border-dashed border-gray-300 rounded-lg overflow-hidden hover:border-gray-400 transition-colors cursor-pointer"
+            className="w-full h-64 aspect-square mb-4 relative border-2 border-dashed border-gray-300 rounded-lg overflow-hidden hover:border-gray-400 transition-colors cursor-pointer z-20"
           >
             {formData.banner ? (
               <img
@@ -361,7 +361,10 @@ const PostEditModal = ({ post = {}, onClose, onSave }) => {
           </div>
 
           {/* Category Selection */}
-          <div className="mb-4">
+          <div
+            className="relative z-10 mb-4"
+            onClick={(e) => e.stopPropagation()}
+          >
             <CategorySelector
               categories={categories}
               selectedCategory={formData.category}
