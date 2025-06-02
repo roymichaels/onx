@@ -348,10 +348,12 @@ const PostEditModal = ({ post = {}, onClose, onSave }) => {
           </div>
 
           {/* Caption textarea - Update placeholder */}
+          {/* Caption textarea - with RTL support + bold/links hinting */}
           <div className="mb-4">
             <textarea
-              className="w-full min-h-[100px] p-3 border border-gray-200 rounded-lg resize-none focus:outline-none focus:border-gray-300"
-              placeholder="Write post content..."
+              dir="rtl" // 👈 מאפשר עברית תקינה
+              className="w-full min-h-[140px] p-3 border border-gray-200 rounded-lg resize-y focus:outline-none focus:border-gray-300 font-sans leading-relaxed whitespace-pre-wrap"
+              placeholder="כתוב כאן את תוכן הפוסט... אפשר להשתמש גם בהדגשות כמו **טקסט מודגש** או [לינק](https://example.com)"
               value={formData.caption}
               onChange={handleCaption}
               disabled={isPublishing}
