@@ -4,9 +4,9 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { UserContext } from '../App';
 import { useAdmin } from '../contexts/AdminContext';
 import { Menu } from '@headlessui/react';
-import BlogEditModal from './BlogEditModal';
+import PostEditModal from './PostEditModal';
 import Stories from './StoriesComponent';
-import { toast } from 'react-toastify';
+import { toast } from 'react-hot-toast';
 
 const formatRelativeTime = (dateString) => {
   const now = new Date();
@@ -19,13 +19,13 @@ const formatRelativeTime = (dateString) => {
   return date.toLocaleDateString();
 };
 
-const BlogPostCard = () => {
+const postPostCard = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { isAdmin, adminChecked } = useAdmin();
   const { userAuth } = useContext(UserContext);
-  const [blogData, setBlogData] = useState(null);
-  const [editBlogData, setEditBlogData] = useState(null);
+  const [postData, setpostData] = useState(null);
+  const [editpostData, setEditpostData] = useState(null);
   const [isPricingOpen, setIsPricingOpen] = useState(false);
   const [pricing, setPricing] = useState([]);
 
@@ -40,25 +40,25 @@ const BlogPostCard = () => {
       // Remove from user's posts
       const userPostsRef = gun.get(`user/${user.is.pub}/posts`);
       userPostsRef.map().once((data, key) => {
-        if (data?.blog_id === id) {
+        if (data?.post_id === id) {
           userPostsRef.get(key).put(null);
         }
       });
 
       // Remove tags and blocks
-      const blogRef = gun.get(`blog/${id}`);
-      blogRef
+      const postRef = gun.get(`post/${id}`);
+      postRef
         .get('blocks')
         .map()
-        .once((_, key) => blogRef.get('blocks').get(key).put(null));
-      blogRef
+        .once((_, key) => postRef.get('blocks').get(key).put(null));
+      postRef
         .get('tags')
         .map()
-        .once((_, key) => blogRef.get('tags').get(key).put(null));
-      blogRef.get('author').put(null);
+        .once((_, key) => postRef.get('tags').get(key).put(null));
+      postRef.get('author').put(null);
 
-      // Remove the blog itself
-      blogRef.put(null);
+      // Remove the post itself
+      postRef.put(null);
 
       toast.success('Post deleted');
       navigate('/'); // Go back to homepage
@@ -68,9 +68,9 @@ const BlogPostCard = () => {
   };
 
   useEffect(() => {
-    const fetchBlog = async () => {
-      const blogRef = gun.get(`blog/${id}`);
-      blogRef.once((meta) => {
+    const fetchpost = async () => {
+      const postRef = gun.get(`post/${id}`);
+      postRef.once((meta) => {
         if (!meta || typeof meta !== 'object') return;
         // Normalize banner
         const banner = Array.isArray(meta.banner)
@@ -84,7 +84,7 @@ const BlogPostCard = () => {
                 type: meta.banner?.endsWith('.mp4') ? 'video' : 'image',
               },
             ];
-        setBlogData({
+        setpostData({
           ...meta,
           banner,
           title: meta.title || '',
@@ -97,13 +97,13 @@ const BlogPostCard = () => {
         });
       });
     };
-    fetchBlog();
+    fetchpost();
   }, [id]);
 
-  if (!blogData)
-    return <p className="text-center py-20 text-gray-500">Loading blog...</p>;
+  if (!postData)
+    return <p className="text-center py-20 text-gray-500">Loading post...</p>;
 
-  const formattedDate = formatRelativeTime(blogData.createdAt);
+  const formattedDate = formatRelativeTime(postData.createdAt);
 
   return (
     <div className="w-full flex justify-center py-8 px-4">
@@ -117,7 +117,7 @@ const BlogPostCard = () => {
               className="w-11 h-11 rounded-full object-cover"
             />
             <div className="text-sm">
-              <p className="font-bold text-xl">{blogData.authorUsername}</p>
+              <p className="font-bold text-xl">{postData.authorUsername}</p>
               <p className="font-semibold">@TheCongress</p>
               <p className="text-gray-400 text-xs">{formattedDate}</p>
             </div>
@@ -133,7 +133,7 @@ const BlogPostCard = () => {
                     <Menu.Item>
                       {({ active }) => (
                         <button
-                          onClick={() => setEditBlogData(blogData)}
+                          onClick={() => setEditpostData(postData)}
                           className={`${
                             active ? 'bg-gray-100' : ''
                           } w-full text-left px-3 py-2 text-sm text-gray-700`}
@@ -160,14 +160,13 @@ const BlogPostCard = () => {
             </div>
           )}
         </div>
-
         {/* Banner */}
         <div className="w-full aspect-square bg-gray-100">
-          {Array.isArray(blogData.banner) &&
-            blogData.banner[0]?.url &&
-            (blogData.banner[0].type === 'video' ? (
+          {Array.isArray(postData.banner) &&
+            postData.banner[0]?.url &&
+            (postData.banner[0].type === 'video' ? (
               <video
-                src={blogData.banner[0].url}
+                src={postData.banner[0].url}
                 controls
                 playsInline
                 controlsList="nodownload"
@@ -177,59 +176,53 @@ const BlogPostCard = () => {
               />
             ) : (
               <img
-                src={blogData.banner[0].url}
+                src={postData.banner[0].url}
                 alt="Post"
                 className="w-full h-full object-cover"
               />
             ))}
         </div>
-
-        {/* Stories for this blog post */}
+        {/* Stories for this post post */}
         <hr className="my-4" />
-        <Stories dataPath={`posts/${id}/stories`} isAdmin={isAdmin} />
+        <Stories dataPath={`post/${id}/stories`} isAdmin={isAdmin} />
         <hr className="my-4" />
-
         {/* Category */}
-        {blogData.category && (
+        {postData.category && (
           <div className="px-4 pt-4">
             <span className="text-xs text-gray-500 uppercase font-semibold tracking-wide">
-              {blogData.category}
+              {postData.category}
             </span>
           </div>
         )}
-
         {/* Title */}
         <div className="px-4 pt-2">
-          <h2 className="text-2xl font-bold">{blogData.title}</h2>
+          <h2 className="text-2xl font-bold">{postData.title}</h2>
         </div>
-
         {/* Description */}
-        {blogData.des && (
+        {postData.des && (
           <div className="px-4 pt-2">
-            <p className="text-gray-700">{blogData.des}</p>
+            <p className="text-gray-700">{postData.des}</p>
           </div>
         )}
         {/* strainType */}
-        {blogData.strainType && (
+        {postData.strainType && (
           <div className="px-4 pt-4">
             <span className="text-xs text-gray-500 uppercase font-semibold tracking-wide">
-              {blogData.strainType.charAt(0).toUpperCase() +
-                blogData.strainType.slice(1)}
+              {postData.strainType.charAt(0).toUpperCase() +
+                postData.strainType.slice(1)}
             </span>
           </div>
         )}
-
         {/* Caption */}
-        {blogData.caption && (
+        {postData.caption && (
           <div className="px-4 pt-2">
-            <p className="text-sm text-gray-600">{blogData.caption}</p>
+            <p className="text-sm text-gray-600">{postData.caption}</p>
           </div>
         )}
-
         {/* Tags */}
-        {Array.isArray(blogData.tags) && blogData.tags.length > 0 && (
+        {Array.isArray(postData.tags) && postData.tags.length > 0 && (
           <div className="px-4 pt-2 flex flex-wrap gap-2">
-            {blogData.tags.map((tag, i) => (
+            {postData.tags.map((tag, i) => (
               <span
                 key={i}
                 className="bg-gray-100 px-2 py-1 rounded-full text-gray-700 text-xs"
@@ -239,7 +232,6 @@ const BlogPostCard = () => {
             ))}
           </div>
         )}
-
         {/* Created At */}
         <div className="px-4 py-3 text-right">
           <p className="text-xs text-gray-500">{formattedDate}</p>
@@ -247,10 +239,10 @@ const BlogPostCard = () => {
       </div>
 
       {/* Edit Modal */}
-      {editBlogData && (
+      {editpostData && (
         <div
           className="fixed inset-0 bg-black bg-opacity-50 z-50 flex justify-center items-center"
-          onClick={() => setEditBlogData(null)}
+          onClick={() => setEditpostData(null)}
         >
           <div
             className="bg-white rounded-lg max-w-xl w-full p-6 shadow-lg relative"
@@ -258,17 +250,17 @@ const BlogPostCard = () => {
           >
             <button
               className="absolute top-2 right-2 text-gray-500 hover:text-black"
-              onClick={() => setEditBlogData(null)}
+              onClick={() => setEditpostData(null)}
             >
               <i className="fi fi-rr-cross"></i>
             </button>
             <h3 className="text-lg font-semibold mb-4">Edit Post</h3>
-            <BlogEditModal
-              blog={editBlogData}
-              onClose={() => setEditBlogData(null)}
+            <PostEditModal
+              post={editpostData}
+              onClose={() => setEditpostData(null)}
               onSave={(updated) => {
-                setBlogData(updated);
-                setEditBlogData(null);
+                setpostData(updated);
+                setEditpostData(null);
               }}
             />
           </div>
@@ -278,4 +270,4 @@ const BlogPostCard = () => {
   );
 };
 
-export default BlogPostCard;
+export default postPostCard;

@@ -6,12 +6,12 @@ import { gun, user } from '../common/gun';
 import { uploadImageToPinata } from '../common/pinata';
 import EditorJS from '@editorjs/editorjs';
 import { tools } from '../components/tools.component';
-import defaultBanner from '../imgs/blogbanner.png';
+import defaultBanner from '../imgs/postbanner.png';
 import logo from '../imgs/logo.png';
 
 const EditPost = () => {
-  const { blogId } = useParams();
-  const [blog, setBlog] = useState(null);
+  const { postId } = useParams();
+  const [post, setpost] = useState(null);
   const [title, setTitle] = useState('');
   const [banner, setBanner] = useState('');
   const [des, setDes] = useState('');
@@ -24,31 +24,31 @@ const EditPost = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const fetchBlog = async () => {
-      const blogRef = gun.get(`blog/${blogId}`);
-      const fetchedBlog = await new Promise((resolve) => blogRef.once(resolve));
-      if (!fetchedBlog) return toast.error('Blog not found.');
+    const fetchpost = async () => {
+      const postRef = gun.get(`post/${postId}`);
+      const fetchedpost = await new Promise((resolve) => postRef.once(resolve));
+      if (!fetchedpost) return toast.error('post not found.');
 
       const blocks = [];
-      blogRef
+      postRef
         .get('blocks')
         .map()
         .once((block) => block && blocks.push(block));
-      blogRef
+      postRef
         .get('tags')
         .map()
         .once((tag) => tag && setTags((prev) => [...prev, tag]));
 
-      setBlog(fetchedBlog);
-      setTitle(fetchedBlog.title || '');
-      setBanner(fetchedBlog.banner || '');
-      setDes(fetchedBlog.des || '');
-      setCategory(fetchedBlog.category || '');
+      setpost(fetchedpost);
+      setTitle(fetchedpost.title || '');
+      setBanner(fetchedpost.banner || '');
+      setDes(fetchedpost.des || '');
+      setCategory(fetchedpost.category || '');
       setContent({ blocks });
     };
 
-    fetchBlog();
-  }, [blogId]);
+    fetchpost();
+  }, [postId]);
 
   useEffect(() => {
     if (!editorRef.current && editorHolderRef.current) {
@@ -85,17 +85,17 @@ const EditPost = () => {
   const handleDelete = () => {
     if (!window.confirm('Are you sure you want to delete this post?')) return;
 
-    const blogRef = gun.get(`blog/${blogId}`);
-    blogRef
+    const postRef = gun.get(`post/${postId}`);
+    postRef
       .get('blocks')
       .map()
-      .once((_, key) => blogRef.get('blocks').get(key).put(null));
-    blogRef
+      .once((_, key) => postRef.get('blocks').get(key).put(null));
+    postRef
       .get('tags')
       .map()
-      .once((_, key) => blogRef.get('tags').get(key).put(null));
-    blogRef.get('author').put(null);
-    blogRef.put(null);
+      .once((_, key) => postRef.get('tags').get(key).put(null));
+    postRef.get('author').put(null);
+    postRef.put(null);
 
     toast.success('Post deleted');
     setTimeout(() => navigate('/'), 800);
@@ -115,8 +115,8 @@ const EditPost = () => {
           : block.data,
     }));
 
-    const blogMeta = {
-      ...blog,
+    const postMeta = {
+      ...post,
       title,
       banner,
       des,
@@ -125,19 +125,19 @@ const EditPost = () => {
       updatedAt: new Date().toISOString(),
     };
 
-    const blogRef = gun.get(`blog/${blogId}`);
-    blogRef.put(blogMeta);
-    blogRef
+    const postRef = gun.get(`post/${postId}`);
+    postRef.put(postMeta);
+    postRef
       .get('blocks')
       .map()
-      .once((_, key) => blogRef.get('blocks').get(key).put(null));
-    cleanBlocks.forEach((block) => blogRef.get('blocks').set(block));
+      .once((_, key) => postRef.get('blocks').get(key).put(null));
+    cleanBlocks.forEach((block) => postRef.get('blocks').set(block));
 
     toast.success('Post updated');
     setTimeout(() => navigate('/'), 1000);
   };
 
-  if (!blog) return <p className="text-center py-20">Loading...</p>;
+  if (!post) return <p className="text-center py-20">Loading...</p>;
 
   return (
     <>

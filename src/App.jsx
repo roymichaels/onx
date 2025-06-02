@@ -2,7 +2,6 @@ import { useEffect, useState, createContext } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import Navbar from './components/navbar.component';
 import UserAuthForm from './pages/userAuthForm.page';
-import Editor from './pages/editor.pages';
 import { lookInSessions } from './common/session';
 import { user } from './common/gun';
 import BlogPostCard from './components/blog-post.component';
@@ -10,6 +9,7 @@ import HomePage from './pages/home.page';
 import AdminProvider from './contexts/AdminContext';
 import AdminDashboard from './components/admin/AdminDashboard';
 import AdminPostList from './components/admin/AdminPostList';
+import PostEditModal from './components/PostEditModal';
 
 export const UserContext = createContext({});
 
@@ -50,10 +50,10 @@ const App = () => {
           <Route path="/admin" element={<AdminDashboard />} />
           <Route path="/admin/posts" element={<AdminPostList />} />
 
-          <Route path="/editor" element={<Editor />} />
+          <Route path="/editor" element={<PostEditModal />} />
           <Route path="/" element={<Navbar />}>
             <Route index element={<HomePage />} />
-            <Route path="/blog/:id" element={<BlogPostCard />} />
+            <Route path="/post/:id" element={<BlogPostCard />} />
             <Route
               path="/signin"
               element={<UserAuthForm key="signin" type="sign-in" />}

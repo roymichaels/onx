@@ -2,8 +2,6 @@
 import { useContext, useState, createContext } from 'react';
 import { UserContext } from '../App';
 import { Navigate } from 'react-router-dom';
-import BlogEditor from '../components/blog-editor.component';
-import PublishForm from '../components/publish-form.component';
 
 export const EditorContext = createContext({});
 
@@ -41,7 +39,7 @@ const Editor = () => {
         setContentCache,
       }}
     >
-      {editorState === 'editor' ? <BlogEditor /> : <PublishForm />}
+      <PostEditModal />
     </EditorContext.Provider>
   );
 };

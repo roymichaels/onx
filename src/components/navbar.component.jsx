@@ -1,5 +1,5 @@
 import { useContext, useState, useEffect } from 'react';
-import BlogEditModal from '../components/BlogEditModal';
+import PostEditModal from './PostEditModal';
 import { toast } from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 
@@ -67,10 +67,10 @@ const Navbar = () => {
   const handleUserNavPanel = () => setUserNavPanel((currentVal) => !currentVal);
   const handleBlur = () => setTimeout(() => setUserNavPanel(false), 200);
 
-  const handleCreateSave = (newBlog) => {
-    toast.success('Blog created successfully');
+  const handleCreateSave = (newpost) => {
+    toast.success('post created successfully');
     setShowCreateModal(false);
-    navigate(`/blog/${newBlog.blog_id}`);
+    navigate(`/post/${newpost.post_id}`);
   };
 
   return (
@@ -122,8 +122,8 @@ const Navbar = () => {
       </nav>
       <AnimationWrapper>
         {showCreateModal && (
-          <BlogEditModal
-            blog={{}} // empty blog = create mode
+          <PostEditModal
+            post={{}} // empty post = create mode
             onClose={() => setShowCreateModal(false)}
             onSave={handleCreateSave}
           />

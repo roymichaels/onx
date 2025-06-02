@@ -6,7 +6,7 @@ import { UserContext } from '../App';
 import { toast } from 'react-hot-toast';
 import Stories from '../components/StoriesComponent';
 import CategorySelector from '../components/CategorySelector';
-import BlogEditModal from '../components/BlogEditModal';
+import PostEditModal from '../components/PostEditModal';
 import { Menu } from '@headlessui/react';
 import { useAdmin } from '../contexts/AdminContext';
 
@@ -32,8 +32,8 @@ const HomePage = () => {
 
   const { userAuth } = useContext(UserContext);
 
-  const [editBlog, setEditBlog] = useState(null);
-  const [blogs, setBlogs] = useState([]);
+  const [editpost, setEditpost] = useState(null);
+  const [posts, setposts] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('');
   const [categories, setCategories] = useState([
     {
@@ -43,40 +43,58 @@ const HomePage = () => {
     },
   ]);
   const [showCreateModal, setShowCreateModal] = useState(false);
-  const [newBlog, setNewBlog] = useState(null);
+  const [newpost, setNewpost] = useState(null);
 
-  const handleDelete = async (blog_id) => {
+  useEffect(() => {
+    const loaded = [];
+    gun
+      .get('feedposts')
+      .map()
+      .once((data, key) => {
+        if (!data || !data.post_id) return;
+        gun.get(`post/${data.post_id}`).once((post) => {
+          if (!post || !post.post_id || post.deleted) return;
+          // Prevent duplicates
+          if (!loaded.some((p) => p.post_id === post.post_id)) {
+            loaded.push({ ...post, post_id: data.post_id });
+            setposts([...loaded]);
+          }
+        });
+      });
+  }, []);
+
+  const handleDelete = async (post_id) => {
     if (!user.is?.pub) return alert('Not authenticated');
     if (!window.confirm('Are you sure you want to delete this post?')) return;
 
     try {
       // Remove from feedposts
-      gun.get('feedposts').get(blog_id).put(null);
+      gun.get('feedposts').get(post_id).put(null);
 
       // Remove from user's posts
       const userPostsRef = gun.get(`user/${user.is.pub}/posts`);
       userPostsRef.map().once((data, key) => {
-        if (data?.blog_id === blog_id) {
+        if (data?.post_id === post_id) {
           userPostsRef.get(key).put(null);
         }
       });
 
       // Remove tags and blocks
-      const blogRef = gun.get(`blog/${blog_id}`);
-      blogRef
+      const postRef = gun.get(`post/${post_id}`);
+      postRef
         .get('blocks')
         .map()
-        .once((_, key) => blogRef.get('blocks').get(key).put(null));
-      blogRef
+        .once((_, key) => postRef.get('blocks').get(key).put(null));
+      postRef
         .get('tags')
         .map()
-        .once((_, key) => blogRef.get('tags').get(key).put(null));
-      blogRef.get('author').put(null);
+        .once((_, key) => postRef.get('tags').get(key).put(null));
+      postRef.get('author').put(null);
 
-      // Remove the blog itself
-      blogRef.put(null);
+      // Remove the post itself
+      postRef.put(null);
 
-      setBlogs((prev) => prev.filter((b) => b.blog_id !== blog_id));
+      setposts((prev) => prev.filter((b) => b.post_id !== post_id));
       toast.success('Post deleted');
     } catch (err) {
       toast.error('Failed to delete post');
@@ -84,18 +102,18 @@ const HomePage = () => {
   };
   // REMOVE: username-based fetching (do not fetch by usernames!)
 
-  const filteredBlogs = [
+  const filteredposts = [
     ...(selectedCategory && selectedCategory !== 'all'
-      ? blogs.filter(
-          (blog) => normalized(blog.category) === normalized(selectedCategory)
+      ? posts.filter(
+          (post) => normalized(post.category) === normalized(selectedCategory)
         )
-      : blogs),
+      : posts),
   ].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
   const handleCreatePost = () => {
     setShowCreateModal(true);
-    setNewBlog({
-      blog_id: Date.now().toString(),
+    setNewpost({
+      post_id: Date.now().toString(),
       title: '',
       banner: '',
       content: {},
@@ -126,26 +144,26 @@ const HomePage = () => {
 
           <div className="w-full flex flex-col gap-10">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredBlogs.length === 0 ? (
+              {filteredposts.length === 0 ? (
                 <p className="text-gray-500 text-center col-span-full">
                   No posts yet.
                 </p>
               ) : (
-                filteredBlogs.map((blog) => (
+                filteredposts.map((post) => (
                   <div
-                    key={blog.blog_id}
+                    key={post.post_id}
                     className="relative bg-white shadow-md rounded-lg overflow-hidden hover:shadow-lg transition-all"
                   >
-                    <Link to={`/blog/${blog.blog_id}`}>
+                    <Link to={`/post/${post.post_id}`}>
                       <div className="relative w-full h-48 bg-gray-200">
-                        {blog.banner ? (
+                        {post.banner ? (
                           <img
                             src={
-                              Array.isArray(blog.banner)
-                                ? blog.banner[0]?.url || blog.banner[0]
-                                : blog.banner?.url || blog.banner
+                              Array.isArray(post.banner)
+                                ? post.banner[0]?.url || post.banner[0]
+                                : post.banner?.url || post.banner
                             }
-                            alt={blog.title}
+                            alt={post.title}
                             className="w-full h-full object-cover"
                           />
                         ) : (
@@ -156,32 +174,32 @@ const HomePage = () => {
                       </div>
 
                       <div className="p-4 flex flex-col gap-1">
-                        {blog.category && (
+                        {post.category && (
                           <span className="text-xs text-gray-500 uppercase font-semibold tracking-wide">
-                            {blog.category}
+                            {post.category}
                           </span>
                         )}
 
                         <h2 className="text-lg font-semibold leading-tight line-clamp-2">
-                          {blog.title}
+                          {post.title}
                         </h2>
 
-                        {blog.des && (
+                        {post.des && (
                           <p className="text-gray-600 text-sm line-clamp-3">
-                            {blog.des}
+                            {post.des}
                           </p>
                         )}
 
-                        {blog.strainType && (
+                        {post.strainType && (
                           <p className="text-green-700 text-xs font-semibold mt-1">
-                            {blog.strainType.charAt(0).toUpperCase() +
-                              blog.strainType.slice(1)}
+                            {post.strainType.charAt(0).toUpperCase() +
+                              post.strainType.slice(1)}
                           </p>
                         )}
 
                         <div className="flex flex-wrap gap-1 mt-1 text-xs text-gray-500">
-                          {Array.isArray(blog.tags) &&
-                            blog.tags.map((tag, i) => (
+                          {Array.isArray(post.tags) &&
+                            post.tags.map((tag, i) => (
                               <span
                                 key={i}
                                 className="bg-gray-100 px-2 py-1 rounded-full text-gray-700"
@@ -193,17 +211,17 @@ const HomePage = () => {
 
                         <div className="flex justify-between items-center mt-2">
                           <p className="text-xs text-gray-400">
-                            {formatRelativeTime(blog.createdAt)}
+                            {formatRelativeTime(post.createdAt)}
                           </p>
 
-                          {blog.category && (
+                          {post.category && (
                             <button
                               title="View Pricing"
                               className="text-green-600 hover:text-green-800 text-lg"
                               onClick={(e) => {
                                 e.preventDefault();
                                 const categoryObj = categories.find(
-                                  (cat) => cat.key === blog.category
+                                  (cat) => cat.key === post.category
                                 );
                                 if (categoryObj) {
                                   let parsed = [];
@@ -255,7 +273,7 @@ const HomePage = () => {
                               <Menu.Item>
                                 {({ active }) => (
                                   <button
-                                    onClick={() => setEditBlog(blog)}
+                                    onClick={() => setEditpost(post)}
                                     className={`${
                                       active ? 'bg-gray-100' : ''
                                     } w-full text-left px-3 py-2 text-sm text-gray-700`}
@@ -268,7 +286,7 @@ const HomePage = () => {
                               <Menu.Item>
                                 {({ active }) => (
                                   <button
-                                    onClick={() => handleDelete(blog.blog_id)}
+                                    onClick={() => handleDelete(post.post_id)}
                                     className={`${
                                       active
                                         ? 'bg-red-100 text-red-600'
@@ -299,40 +317,40 @@ const HomePage = () => {
             </button>
           )}
         </section>
-        {(showCreateModal || editBlog) && (
-          <BlogEditModal
-            blog={editBlog || newBlog}
+        {(showCreateModal || editpost) && (
+          <PostEditModal
+            post={editpost || newpost}
             onClose={() => {
               setShowCreateModal(false);
-              setEditBlog(null);
-              setNewBlog(null);
+              setEditpost(null);
+              setNewpost(null);
             }}
-            onSave={async (blogData) => {
+            onSave={async (postData) => {
               try {
-                const blogRef = gun.get(`blog/${blogData.blog_id}`);
-                await blogRef.put({
-                  ...blogData,
+                const postRef = gun.get(`post/${postData.post_id}`);
+                await postRef.put({
+                  ...postData,
                   updatedAt: new Date().toISOString(),
                 });
 
                 // Update local state
-                setBlogs((prev) =>
+                setposts((prev) =>
                   prev.map((b) =>
-                    b.blog_id === blogData.blog_id ? blogData : b
+                    b.post_id === postData.post_id ? postData : b
                   )
                 );
 
                 toast.success(
-                  editBlog
-                    ? 'Blog updated successfully'
-                    : 'Blog created successfully'
+                  editpost
+                    ? 'post updated successfully'
+                    : 'post created successfully'
                 );
                 setShowCreateModal(false);
-                setEditBlog(null);
-                setNewBlog(null);
+                setEditpost(null);
+                setNewpost(null);
               } catch (error) {
                 console.error('Save error:', error);
-                toast.error('Failed to save blog');
+                toast.error('Failed to save post');
               }
             }}
           />

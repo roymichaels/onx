@@ -6,21 +6,21 @@ import CategorySelector from './CategorySelector';
 import { nanoid } from 'nanoid';
 import { useNavigate } from 'react-router-dom';
 
-const BlogEditModal = ({ blog = {}, onClose, onSave }) => {
+const PostEditModal = ({ post = {}, onClose, onSave }) => {
   const navigate = useNavigate();
-  const isEditing = !!blog.blog_id;
+  const isEditing = !!post.post_id;
   const [isPublishing, setIsPublishing] = useState(false);
   const [progress, setProgress] = useState(0);
   const [uploadStatus, setUploadStatus] = useState('');
   const [formData, setFormData] = useState({
-    title: blog?.title || '',
-    caption: blog?.caption || '',
-    category: blog?.category || '',
-    strainType: blog?.strainType || '', // Add strain type
-    banner: Array.isArray(blog?.banner)
-      ? blog.banner[0]?.url
-      : blog?.banner || '',
-    tags: Array.isArray(blog?.tags) ? blog.tags : [],
+    title: post?.title || '',
+    caption: post?.caption || '',
+    category: post?.category || '',
+    strainType: post?.strainType || '', // Add strain type
+    banner: Array.isArray(post?.banner)
+      ? post.banner[0]?.url
+      : post?.banner || '',
+    tags: Array.isArray(post?.tags) ? post.tags : [],
   });
   const [tagInput, setTagInput] = useState('');
   const [categories, setCategories] = useState([]);
@@ -100,12 +100,12 @@ const BlogEditModal = ({ blog = {}, onClose, onSave }) => {
 
       await updateProgress(20);
 
-      // Prepare blog data
-      const blogID = isEditing ? blog.blog_id : nanoid();
-      const blogRef = gun.get(`blog/${blogID}`);
+      // Prepare post data
+      const postID = isEditing ? post.post_id : nanoid();
+      const postRef = gun.get(`post/${postID}`);
 
-      const blogData = {
-        blog_id: blogID,
+      const postData = {
+        post_id: postID,
         type: 'post',
         title: formData.title.trim(),
         caption: formData.caption.trim(),
@@ -114,7 +114,7 @@ const BlogEditModal = ({ blog = {}, onClose, onSave }) => {
         strainType: formData.strainType, // Add strain type
         authorPub: '@TheCongress', // Hardcoded congress user
         authorUsername: 'הקונגרס הציוני', // Add display name
-        createdAt: isEditing ? blog.createdAt : new Date().toISOString(),
+        createdAt: isEditing ? post.createdAt : new Date().toISOString(),
         updatedAt: new Date().toISOString(),
         isUserVerified: user.is?.verified || false, // Add verification status
       };
@@ -132,21 +132,21 @@ const BlogEditModal = ({ blog = {}, onClose, onSave }) => {
               () => reject(new Error('Timeout')),
               30000
             );
-            blogRef.put(blogData, (ack) => {
+            postRef.put(postData, (ack) => {
               clearTimeout(timeout);
               if (ack.err) reject(new Error(ack.err));
               else resolve(ack);
             });
           });
 
-          // Link under the global blog set
-          gun.get('feedposts').get(blogID).put({ blog_id: blogID });
+          // Link under the global post set
+          gun.get('feedposts').get(postID).put({ post_id: postID });
           // Verify the data was saved by reading it back
           const savedData = await new Promise((resolve) => {
-            blogRef.once((data) => resolve(data));
+            postRef.once((data) => resolve(data));
           });
 
-          if (savedData && savedData.blog_id === blogID) {
+          if (savedData && savedData.post_id === postID) {
             break; // Data was saved successfully
           }
 
@@ -163,7 +163,7 @@ const BlogEditModal = ({ blog = {}, onClose, onSave }) => {
       // Save tags
       if (Array.isArray(formData.tags) && formData.tags.length > 0) {
         setUploadStatus('Saving tags...');
-        const tagsRef = blogRef.get('tags');
+        const tagsRef = postRef.get('tags');
 
         // Clear existing tags if editing
         if (isEditing) {
@@ -207,7 +207,7 @@ const BlogEditModal = ({ blog = {}, onClose, onSave }) => {
           );
           gun
             .get(`user/${user.is.pub}/posts`)
-            .set({ blog_id: blogID }, (ack) => {
+            .set({ post_id: postID }, (ack) => {
               clearTimeout(timeout);
               if (ack.err) reject(new Error(ack.err));
               else resolve();
@@ -218,10 +218,10 @@ const BlogEditModal = ({ blog = {}, onClose, onSave }) => {
       await updateProgress(100);
 
       toast.success(isEditing ? 'Post updated!' : 'Post published!');
-      onSave({ ...blogData, tags: formData.tags || [] });
+      onSave({ ...postData, tags: formData.tags || [] });
 
       await new Promise((resolve) => setTimeout(resolve, 1000));
-      navigate(`/blog/${blogID}`);
+      navigate(`/post/${postID}`);
     } catch (error) {
       console.error('Publishing error:', error);
       toast.error(error.message || 'Failed to publish');
@@ -444,4 +444,4 @@ const BlogEditModal = ({ blog = {}, onClose, onSave }) => {
   );
 };
 
-export default BlogEditModal;
+export default PostEditModal;

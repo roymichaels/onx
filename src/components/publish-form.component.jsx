@@ -15,8 +15,8 @@ const PublishForm = () => {
   const tagLimit = 10;
 
   const {
-    blog,
-    blog: {
+    post,
+    post: {
       banner = '',
       title = '',
       tags = [],
@@ -26,7 +26,7 @@ const PublishForm = () => {
       content = { blocks: [] },
     },
     setEditorState,
-    setBlog,
+    setpost,
   } = useContext(EditorContext);
 
   const [categories, setCategories] = useState([]);
@@ -57,8 +57,8 @@ const PublishForm = () => {
   }, []);
 
   const handleBlockTitleChange = (e) =>
-    setBlog({ ...blog, title: e.target.value });
-  const handleBlockDesChange = (e) => setBlog({ ...blog, des: e.target.value });
+    setpost({ ...post, title: e.target.value });
+  const handleBlockDesChange = (e) => setpost({ ...post, des: e.target.value });
 
   const handleTitleKeyDown = (e) => {
     if (e.keyCode === 13) e.preventDefault();
@@ -70,7 +70,7 @@ const PublishForm = () => {
       const tag = e.target.value.trim();
       if (!tag) return (e.target.value = '');
       if (tags.length < tagLimit && !tags.includes(tag)) {
-        setBlog({ ...blog, tags: [...tags, tag] });
+        setpost({ ...post, tags: [...tags, tag] });
       } else {
         toast.error(`You can add a maximum of ${tagLimit} tags.`);
       }
@@ -111,7 +111,7 @@ const PublishForm = () => {
   };
 
   const handleCategorySelect = (catKey) => {
-    setBlog({ ...blog, category: catKey });
+    setpost({ ...post, category: catKey });
   };
 
   const handlePublish = async () => {
@@ -126,7 +126,7 @@ const PublishForm = () => {
     if (!content?.blocks?.length) return toast.error('Content is required');
     if (!user.is?.pub) return toast.error('User must be signed in');
 
-    const blogID = nanoid();
+    const postID = nanoid();
     const cleanBlocks = content.blocks.reduce((acc, block, i) => {
       try {
         if (!block || typeof block !== 'object') return acc;
@@ -151,8 +151,8 @@ const PublishForm = () => {
     if (!category || typeof category !== 'string')
       return toast.error('Invalid category selected.');
 
-    const blogMeta = {
-      blog_id: blogID,
+    const postMeta = {
+      post_id: postID,
       type,
       title,
       banner,
@@ -165,23 +165,23 @@ const PublishForm = () => {
     };
 
     try {
-      const blogRef = gun.get(`blog/${blogID}`);
-      blogRef.put(blogMeta);
+      const postRef = gun.get(`post/${postID}`);
+      postRef.put(postMeta);
       tags.forEach((tag, i) => {
-        if (tag?.trim()) blogRef.get('tags').get(`${i}`).put(tag.trim());
+        if (tag?.trim()) postRef.get('tags').get(`${i}`).put(tag.trim());
       });
       cleanBlocks.forEach((block, i) => {
-        blogRef.get('blocks').get(`${i}`).put(block);
+        postRef.get('blocks').get(`${i}`).put(block);
       });
       const userRef = gun.get(`user/${user.is.pub}`);
-      userRef.get('posts').set(blogRef);
-      blogRef.get('author').put(userRef);
+      userRef.get('posts').set(postRef);
+      postRef.get('author').put(userRef);
 
       toast.success('Published!');
       setEditorState('editor');
       setTimeout(() => navigate('/'), 700);
     } catch (error) {
-      console.error('Error publishing blog:', error);
+      console.error('Error publishing post:', error);
       toast.error('Failed to publish. Please try again.');
     }
   };
@@ -225,7 +225,7 @@ const PublishForm = () => {
           <input
             type="text"
             onChange={handleBlockTitleChange}
-            placeholder="Blog Title"
+            placeholder="post Title"
             value={title}
             className="input-box pl-4"
           />
