@@ -49,62 +49,39 @@ const HomePage = () => {
     if (!user.is?.pub) return alert('Not authenticated');
     if (!window.confirm('Are you sure you want to delete this post?')) return;
 
-    const blogRef = gun.get(`blog/${blog_id}`);
-    const userPostsRef = gun.get(`user/${user.is.pub}/posts`);
+    try {
+      // Remove from feedposts
+      gun.get('feedposts').get(blog_id).put(null);
 
-    userPostsRef.map().once((data, key) => {
-      if (data?.blog_id === blog_id) {
-        userPostsRef.get(key).put(null);
-      }
-    });
-
-    blogRef
-      .get('blocks')
-      .map()
-      .once((_, key) => blogRef.get('blocks').get(key).put(null));
-    blogRef
-      .get('tags')
-      .map()
-      .once((_, key) => blogRef.get('tags').get(key).put(null));
-    blogRef.get('author').put(null);
-    blogRef.put(null);
-
-    setBlogs((prev) => prev.filter((b) => b.blog_id !== blog_id));
-    toast.success('Post deleted');
-  };
-
-  // Fetch all blogs from the global "blog" node
-  useEffect(() => {
-    const loaded = [];
-    gun
-      .get('feedposts')
-      .map()
-      .once((feedRef, blog_id) => {
-        if (!feedRef || !feedRef.blog_id) return;
-        gun.get(`blog/${feedRef.blog_id}`).once((blog) => {
-          if (!blog || !blog.blog_id || blog.deleted) return;
-          if (!loaded.some((b) => b.blog_id === blog.blog_id)) {
-            loaded.push({ ...blog, blog_id: blog.blog_id });
-            setBlogs([...loaded]);
-          }
-        });
-      });
-  }, []);
-
-  useEffect(() => {
-    gun
-      .get('categories')
-      .map()
-      .once((category) => {
-        if (category) {
-          setCategories((prev) => {
-            const exists = prev.some((cat) => cat.key === category.key);
-            return exists ? prev : [...prev, category];
-          });
+      // Remove from user's posts
+      const userPostsRef = gun.get(`user/${user.is.pub}/posts`);
+      userPostsRef.map().once((data, key) => {
+        if (data?.blog_id === blog_id) {
+          userPostsRef.get(key).put(null);
         }
       });
-  }, []);
 
+      // Remove tags and blocks
+      const blogRef = gun.get(`blog/${blog_id}`);
+      blogRef
+        .get('blocks')
+        .map()
+        .once((_, key) => blogRef.get('blocks').get(key).put(null));
+      blogRef
+        .get('tags')
+        .map()
+        .once((_, key) => blogRef.get('tags').get(key).put(null));
+      blogRef.get('author').put(null);
+
+      // Remove the blog itself
+      blogRef.put(null);
+
+      setBlogs((prev) => prev.filter((b) => b.blog_id !== blog_id));
+      toast.success('Post deleted');
+    } catch (err) {
+      toast.error('Failed to delete post');
+    }
+  };
   // REMOVE: username-based fetching (do not fetch by usernames!)
 
   const filteredBlogs = [

@@ -6,6 +6,7 @@ import { useAdmin } from '../contexts/AdminContext';
 import { Menu } from '@headlessui/react';
 import BlogEditModal from './BlogEditModal';
 import Stories from './StoriesComponent';
+import { toast } from 'react-toastify';
 
 const formatRelativeTime = (dateString) => {
   const now = new Date();
@@ -20,12 +21,51 @@ const formatRelativeTime = (dateString) => {
 
 const BlogPostCard = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { isAdmin, adminChecked } = useAdmin();
   const { userAuth } = useContext(UserContext);
   const [blogData, setBlogData] = useState(null);
   const [editBlogData, setEditBlogData] = useState(null);
   const [isPricingOpen, setIsPricingOpen] = useState(false);
   const [pricing, setPricing] = useState([]);
+
+  const handleDelete = async () => {
+    if (!user.is?.pub) return alert('Not authenticated');
+    if (!window.confirm('Are you sure you want to delete this post?')) return;
+
+    try {
+      // Remove from feedposts
+      gun.get('feedposts').get(id).put(null);
+
+      // Remove from user's posts
+      const userPostsRef = gun.get(`user/${user.is.pub}/posts`);
+      userPostsRef.map().once((data, key) => {
+        if (data?.blog_id === id) {
+          userPostsRef.get(key).put(null);
+        }
+      });
+
+      // Remove tags and blocks
+      const blogRef = gun.get(`blog/${id}`);
+      blogRef
+        .get('blocks')
+        .map()
+        .once((_, key) => blogRef.get('blocks').get(key).put(null));
+      blogRef
+        .get('tags')
+        .map()
+        .once((_, key) => blogRef.get('tags').get(key).put(null));
+      blogRef.get('author').put(null);
+
+      // Remove the blog itself
+      blogRef.put(null);
+
+      toast.success('Post deleted');
+      navigate('/'); // Go back to homepage
+    } catch (err) {
+      toast.error('Failed to delete post');
+    }
+  };
 
   useEffect(() => {
     const fetchBlog = async () => {
@@ -105,9 +145,7 @@ const BlogPostCard = () => {
                     <Menu.Item>
                       {({ active }) => (
                         <button
-                          onClick={() => {
-                            /* handle delete here */
-                          }}
+                          onClick={handleDelete}
                           className={`${
                             active ? 'bg-red-100 text-red-600' : 'text-red-500'
                           } w-full text-left px-3 py-2 text-sm`}
@@ -148,7 +186,7 @@ const BlogPostCard = () => {
 
         {/* Stories for this blog post */}
         <hr className="my-4" />
-        <Stories dataPath={`blog/${id}/stories`} isAdmin={isAdmin} />
+        <Stories dataPath={`posts/${id}/stories`} isAdmin={isAdmin} />
         <hr className="my-4" />
 
         {/* Category */}
