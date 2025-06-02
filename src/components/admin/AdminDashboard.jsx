@@ -139,7 +139,7 @@ const AdminDashboard = () => {
       const postsList = [];
 
       gun
-        .get('blog')
+        .get('post')
         .map()
         .once(async (postData, postId) => {
           if (!postData || !postId) return;
@@ -246,10 +246,10 @@ const AdminDashboard = () => {
   };
 
   const deletePost = (postId, reason = '') => {
-    gun.get('blog').get(postId).get('deleted').put(true);
-    gun.get('blog').get(postId).get('deletedAt').put(Date.now());
-    gun.get('blog').get(postId).get('deletedBy').put(adminUsername);
-    gun.get('blog').get(postId).get('deleteReason').put(reason);
+    gun.get('post').get(postId).get('deleted').put(true);
+    gun.get('post').get(postId).get('deletedAt').put(Date.now());
+    gun.get('post').get(postId).get('deletedBy').put(adminUsername);
+    gun.get('post').get(postId).get('deleteReason').put(reason);
 
     setPosts((prev) =>
       prev.map((p) =>
@@ -259,9 +259,9 @@ const AdminDashboard = () => {
   };
 
   const approvePost = (postId) => {
-    gun.get('blog').get(postId).get('approved').put(true);
-    gun.get('blog').get(postId).get('approvedAt').put(Date.now());
-    gun.get('blog').get(postId).get('approvedBy').put(adminUsername);
+    gun.get('post').get(postId).get('approved').put(true);
+    gun.get('post').get(postId).get('approvedAt').put(Date.now());
+    gun.get('post').get(postId).get('approvedBy').put(adminUsername);
 
     setPosts((prev) =>
       prev.map((p) => (p.id === postId ? { ...p, approved: true } : p))

@@ -323,9 +323,9 @@ const PostEditModal = ({ post = {}, onClose, onSave }) => {
           </div>
 
           {/* Instagram-style Banner Upload */}
-          <div
+          <label
+            htmlFor="banner-upload"
             className="w-full h-64 aspect-square mb-4 relative border-2 border-dashed border-gray-300 rounded-lg overflow-hidden hover:border-gray-400 transition-colors cursor-pointer"
-            onClick={() => document.getElementById('banner-upload').click()}
           >
             {formData.banner ? (
               <img
@@ -340,15 +340,14 @@ const PostEditModal = ({ post = {}, onClose, onSave }) => {
                 <p className="text-xs mt-1">Tap anywhere to select</p>
               </div>
             )}
-            <input
-              id="banner-upload"
-              type="file"
-              accept="image/*,video/*"
-              onChange={handleBannerUpload}
-              className="hidden"
-              disabled={isPublishing}
-            />
-          </div>
+          </label>
+          <input
+            id="banner-upload"
+            type="file"
+            accept="image/*,video/*"
+            onChange={handleBannerUpload}
+            className="hidden"
+          />
 
           {/* Caption textarea - Update placeholder */}
           <div className="mb-4">
