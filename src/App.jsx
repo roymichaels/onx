@@ -22,7 +22,7 @@ const App = () => {
 
   useEffect(() => {
     if (isAuthRoute) {
-      setLoading(false); // Skip loading screen on auth pages
+      setLoading(false);
       return;
     }
 
@@ -45,21 +45,14 @@ const App = () => {
       }
       setLoading(false);
     });
-
-    return () => clearInterval(interval);
-  }, [isAuthRoute]);
+  }, [location.pathname]);
 
   if (loading) {
     return (
       <div className="w-full h-screen flex items-center justify-center text-gray-500 text-xl">
-        Loading user...
+        Loading...
       </div>
     );
-  }
-
-  // 🚨 If not loading AND no userAuth, redirect to /signin
-  if (!userAuth && !isAuthRoute) {
-    return <Navigate to="/signin" replace />;
   }
 
   return (
@@ -86,6 +79,7 @@ const App = () => {
             path="/signup"
             element={<UserAuthForm key="signup" type="sign-up" />}
           />
+          {/* 👇 Catch any other route and send to signin */}
           <Route path="*" element={<Navigate to="/signin" />} />
         </Routes>
       )}
