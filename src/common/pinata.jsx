@@ -41,7 +41,9 @@ export const validateFileForPinata = (file) => {
     'image/gif',
     'image/webp',
     'video/mp4',
+    'video/quicktime', // <-- add this
   ];
+
   if (!allowedTypes.includes(file.type)) {
     throw new Error('Invalid file type. Allowed: JPG, PNG, GIF, WEBP, MP4');
   }

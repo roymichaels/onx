@@ -157,7 +157,7 @@ const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
             <input
               id="upload-story"
               type="file"
-              accept="image/*,video/*"
+              accept="image/*,video/*,.mov,video/quicktime"
               onChange={handleUploadStory}
               multiple
               disabled={isUploading}
