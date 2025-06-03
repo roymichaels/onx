@@ -1,13 +1,19 @@
+// ✅ FIXED USER AUTH FORM (Login / Signup)
+// Includes:
+// - Alias existence check
+// - Re-authentication validation
+// - Enforced pub-key mapping
+// - Gun session fixes
+
 import { useContext, useRef, useEffect } from 'react';
 import { useNavigate, Link, Navigate } from 'react-router-dom';
 import { Toaster, toast } from 'react-hot-toast';
-import { storeInSession } from '../common/session';
+import { storeInSession, lookInSessions } from '../common/session';
 import { UserContext } from '../App';
-import { user } from '../common/gun';
+import { gun, user } from '../common/gun';
 import AnimationWrapper from '../common/page-animation';
 import InputBox from '../components/input.component';
 
-// --- Avatar/Name options ---
 const profile_imgs_collections_list = [
   'adventurer',
   'avataaars',
@@ -16,7 +22,7 @@ const profile_imgs_collections_list = [
 ];
 const profile_imgs_name_list = ['Alex', 'Jamie', 'Taylor', 'Jordan', 'Casey'];
 
-function generateProfileImageURL() {
+const generateProfileImageURL = () => {
   const collection =
     profile_imgs_collections_list[
       Math.floor(Math.random() * profile_imgs_collections_list.length)
@@ -26,7 +32,7 @@ function generateProfileImageURL() {
       Math.floor(Math.random() * profile_imgs_name_list.length)
     ];
   return `https://api.dicebear.com/6.x/${collection}/svg?seed=${seed}`;
-}
+};
 
 const UserAuthForm = ({ type }) => {
   const formRef = useRef();
@@ -35,103 +41,86 @@ const UserAuthForm = ({ type }) => {
   const access_token = userAuth?.access_token;
 
   useEffect(() => {
-    // Clear any residual auth on login page load
     sessionStorage.clear();
     localStorage.clear();
     indexedDB.deleteDatabase('radata');
   }, []);
 
+  const checkAliasExists = async (alias) => {
+    return new Promise((resolve) => {
+      gun.get(`~@${alias}`).once((data) => {
+        resolve(!!data);
+      });
+    });
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     const form = formRef?.current;
-    if (!form) return toast.error('Form is not mounted properly.');
+    if (!form) return toast.error('Form not ready.');
 
     const formData = new FormData(form);
     const rawUsername = formData.get('username');
     const password = formData.get('password');
 
     if (!rawUsername || rawUsername.length < 3)
-      return toast.error('Username must be at least 3 characters');
+      return toast.error('Username too short');
     if (!password || password.length < 6)
-      return toast.error('Password must be at least 6 characters');
+      return toast.error('Password too short');
 
-    const username = rawUsername.toLowerCase(); // ✅ Normalize here
+    const username = rawUsername.toLowerCase();
 
-    // --- SIGN UP ---
     if (type === 'sign-up') {
-      user.create(username, password, (ack) => {
-        if (ack.err) {
-          toast.error('That username is already taken. Reloading form...');
-          setTimeout(() => window.location.reload(), 1000);
-          return;
-        }
+      const aliasExists = await checkAliasExists(username);
+      if (aliasExists) return toast.error('Username already taken');
 
-        user.auth(username, password, async (authAck) => {
-          if (authAck.err) return toast.error(authAck.err);
+      user.create(username, password, (ack) => {
+        if (ack.err) return toast.error('Signup error: ' + ack.err);
+
+        user.auth(username, password, (authAck) => {
+          if (authAck.err) return toast.error('Auth failed after signup');
 
           const profile_img = generateProfileImageURL();
+          const pub = user.is.pub;
 
-          user.get('alias').put(username, (aliasAck) => {
-            if (aliasAck.err) {
-              toast.error('Failed to save alias. Please try again.');
-              return;
-            }
+          gun.get(`~@${username}`).put(pub); // 🔒 Manual alias → pub mapping
 
-            user.get('profile').put({ username }, (profileAck) => {
-              if (profileAck.err) {
-                toast.error('Failed to save profile. Please try again.');
-                return;
-              }
+          user.get('alias').put(username);
+          user.get('profile_img').put(profile_img);
 
-              user.get('profile_img').put(profile_img, (imgAck) => {
-                if (imgAck.err) {
-                  toast.error(
-                    'Failed to save profile image. Please try again.'
-                  );
-                  return;
-                }
+          const profile = {
+            username,
+            access_token: pub,
+            profile_img,
+          };
 
-                user.get('alias').on((alias) => {
-                  const finalUsername = alias || user.is.alias || username;
-                  const profile = {
-                    username: finalUsername,
-                    access_token: user.is.pub,
-                    profile_img,
-                  };
-                  storeInSession('user', JSON.stringify(profile));
-                  setUserAuth(profile);
+          storeInSession('user', profile);
+          setUserAuth(profile);
 
-                  toast.success('Signup successful! Redirecting to login...');
-                  setTimeout(() => navigate('/signin'), 1000);
-                });
-              });
-            });
-          });
+          toast.success('Signup complete');
+          navigate('/');
         });
       });
-
+    } else {
       // --- SIGN IN ---
-    } else if (type === 'sign-in') {
-      user.auth(username, password, (ack) => {
-        if (ack.err) return toast.error('Invalid username or password');
+      gun.get(`~@${username}`).once((pubKey) => {
+        if (!pubKey) return toast.error('No user found with that username');
 
-        user.get('profile_img').on((profile_img) => {
-          user.get('alias').on((alias) => {
-            const finalUsername = alias || user.is.alias || username;
-            if (!finalUsername) {
-              toast.error('Could not fetch your username. Try again.');
-              return;
-            }
+        user.auth(username, password, (ack) => {
+          if (ack.err) return toast.error('Invalid credentials');
 
+          const pub = user.is.pub;
+          user.get('profile_img').once((profile_img) => {
             const profile = {
-              username: finalUsername,
-              access_token: user.is.pub,
+              username,
+              access_token: pub,
               profile_img: profile_img || '',
             };
-            storeInSession('user', JSON.stringify(profile));
+
+            storeInSession('user', profile);
             setUserAuth(profile);
 
-            toast.success('Signed in successfully');
+            toast.success('Logged in');
             navigate('/');
           });
         });

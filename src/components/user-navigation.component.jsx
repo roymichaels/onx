@@ -45,7 +45,7 @@ const UserNavigationPanel = () => {
         {/* User Profile Header */}
         <div className="flex items-center gap-3 p-4 border-b border-grey">
           <img
-            src={profile_img || '/default-profile.png'} // Add a default profile image
+            src={profile_img || '/default-profile.png'}
             alt={username}
             className="w-10 h-10 rounded-full object-cover"
           />
@@ -85,7 +85,7 @@ const UserNavigationPanel = () => {
 
         {/* Sign Out Button */}
         <button
-          onClick={signOutUser}
+          onClick={logoutUser}
           className="w-full text-left border-t border-grey px-8 py-4 hover:bg-grey transition-colors text-red-500 flex items-center gap-2"
         >
           <i className="fi fi-rr-sign-out"></i>

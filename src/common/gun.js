@@ -1,9 +1,3 @@
-// ✅ CLEANED UP AND FIXED GUN POST MODULE
-// - Removed tags
-// - Uses `.on` for reactive updates
-// - Ensures user.is is ready before any fetch
-// - Fixed data read verification
-
 import Gun from 'gun/gun';
 import SEA from 'gun/sea.js';
 import 'gun/lib/radix';
@@ -21,7 +15,13 @@ export const user = gun.user().recall({ sessionStorage: true });
 export { SEA };
 window.Gun = gun;
 
-// Add/Remove Category
+// ✅ Map alias to pub (safe version)
+export const mapAliasToPub = (alias, pub) => {
+  if (!alias || !pub) return;
+  gun.get(`~@${alias}`).put(`~${pub}`);
+};
+
+// ✅ Add/Remove Category
 export const addCategoryToUser = (pub, category) => {
   const clean = (category || '').trim().toLowerCase();
   if (!clean) return;
@@ -36,7 +36,7 @@ export const removeCategoryFromUser = (pub, category) => {
   setTimeout(() => ref.put(null), 500);
 };
 
-// Fetch user categories
+// ✅ Fetch user categories
 export const fetchUserCategories = (pub, callback) => {
   const ref = gun.get(`user/${pub}/categories`);
   const categories = new Set();
@@ -46,7 +46,7 @@ export const fetchUserCategories = (pub, callback) => {
   setTimeout(() => callback(Array.from(categories)), 300);
 };
 
-// Fetch single post
+// ✅ Fetch single post
 export const fetchPost = async (id, setPostData) => {
   const postRef = gun.get(`post/${id}`);
   postRef.on((meta) => {
@@ -73,13 +73,13 @@ export const fetchPost = async (id, setPostData) => {
   });
 };
 
-// Can user view content
+// ✅ View access
 export const canUserViewContent = (content) => {
   const currentUser = user.is;
   return !content.isUserVerified || currentUser?.verified;
 };
 
-// Fetch all categories from all users
+// ✅ All user categories
 export const fetchAllUserCategories = async (callback) => {
   const categories = new Set();
   gun
@@ -99,7 +99,7 @@ export const fetchAllUserCategories = async (callback) => {
   setTimeout(() => callback(Array.from(categories)), 500);
 };
 
-// Fetch posts by category
+// ✅ Posts by category
 export const fetchPostsByCategory = (categoryKey, callback) => {
   const normalized = (categoryKey || '').trim().toLowerCase();
   const currentUser = user.is;
@@ -129,7 +129,7 @@ export const fetchPostsByCategory = (categoryKey, callback) => {
     });
 };
 
-// Fetch posts by user alias
+// ✅ Posts by user alias
 export const fetchPostsByUser = (alias, callback) => {
   gun.get(`~@${alias}`).once((node) => {
     const pubKey = Object.keys(node).find((k) => k.startsWith('~'));

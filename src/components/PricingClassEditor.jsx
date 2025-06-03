@@ -7,22 +7,16 @@ const PricingClassEditor = ({ categoryKey, onClose }) => {
   const [tiers, setTiers] = useState([]);
 
   useEffect(() => {
-    const fetchTiers = () => {
-      gun
-        .get(`pricing/${categoryKey}`)
-        .map()
-        .on((tier, key) => {
-          if (tier && typeof tier === 'object') {
-            setTiers((prev) => {
-              const exists = prev.find((t) => t.id === tier.id);
-              if (exists) return prev;
-              return [...prev, tier];
-            });
-          }
-        });
-    };
+    const ref = gun.get(`pricing/${categoryKey}`);
+    ref.once((allTiers) => {
+      if (!allTiers || typeof allTiers !== 'object') return;
 
-    fetchTiers();
+      const result = Object.entries(allTiers)
+        .filter(([_, v]) => v && typeof v === 'object' && v.price)
+        .map(([_, v]) => v);
+
+      setTiers(result);
+    });
   }, [categoryKey]);
 
   const addTier = () => {
@@ -54,9 +48,9 @@ const PricingClassEditor = ({ categoryKey, onClose }) => {
     }
 
     tiers.forEach((tier) => {
+      if (!tier.id) tier.id = nanoid();
       gun.get(`pricing/${categoryKey}`).get(tier.id).put(tier);
     });
-
     toast.success('Pricing saved!');
     onClose();
   };

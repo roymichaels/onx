@@ -15,9 +15,7 @@ const EditPost = () => {
   const [title, setTitle] = useState('');
   const [banner, setBanner] = useState('');
   const [des, setDes] = useState('');
-  const [tags, setTags] = useState([]);
   const [category, setCategory] = useState('');
-  const [content, setContent] = useState({ blocks: [] });
 
   const editorRef = useRef(null);
   const editorHolderRef = useRef(null);
@@ -29,22 +27,11 @@ const EditPost = () => {
       const fetchedpost = await new Promise((resolve) => postRef.on(resolve));
       if (!fetchedpost) return toast.error('post not found.');
 
-      const blocks = [];
-      postRef
-        .get('blocks')
-        .map()
-        .on((block) => block && blocks.push(block));
-      postRef
-        .get('tags')
-        .map()
-        .on((tag) => tag && setTags((prev) => [...prev, tag]));
-
       setpost(fetchedpost);
       setTitle(fetchedpost.title || '');
       setBanner(fetchedpost.banner || '');
       setDes(fetchedpost.des || '');
       setCategory(fetchedpost.category || '');
-      setContent({ blocks });
     };
 
     fetchpost();
@@ -86,14 +73,6 @@ const EditPost = () => {
     if (!window.confirm('Are you sure you want to delete this post?')) return;
 
     const postRef = gun.get(`post/${postId}`);
-    postRef
-      .get('blocks')
-      .map()
-      .on((_, key) => postRef.get('blocks').get(key).put(null));
-    postRef
-      .get('tags')
-      .map()
-      .on((_, key) => postRef.get('tags').get(key).put(null));
     postRef.get('author').put(null);
     postRef.put(null);
 
@@ -105,34 +84,16 @@ const EditPost = () => {
     if (!title || !banner || !des)
       return toast.error('All fields are required');
 
-    const editorData = await editorRef.current.save();
-    const cleanBlocks = editorData.blocks.map((block, i) => ({
-      ...block,
-      order: i,
-      data:
-        block.type === 'image' && typeof block.data?.file === 'object'
-          ? { ...block.data, file: block.data.file.url }
-          : block.data,
-    }));
-
     const postMeta = {
       ...post,
       title,
       banner,
       des,
       category,
-      blockCount: cleanBlocks.length,
       updatedAt: new Date().toISOString(),
     };
 
     const postRef = gun.get(`post/${postId}`);
-    postRef.put(postMeta);
-    postRef
-      .get('blocks')
-      .map()
-      .on((_, key) => postRef.get('blocks').get(key).put(null));
-    cleanBlocks.forEach((block) => postRef.get('blocks').set(block));
-
     toast.success('Post updated');
     setTimeout(() => navigate('/'), 1000);
   };

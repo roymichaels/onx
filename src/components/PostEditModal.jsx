@@ -20,9 +20,7 @@ const PostEditModal = ({ post = {}, onClose, onSave }) => {
     banner: Array.isArray(post?.banner)
       ? post.banner[0]?.url
       : post?.banner || '',
-    tags: Array.isArray(post?.tags) ? post.tags : [],
   });
-  const [tagInput, setTagInput] = useState('');
   const [categories, setCategories] = useState([]);
 
   const strainTypes = [
@@ -140,7 +138,16 @@ const PostEditModal = ({ post = {}, onClose, onSave }) => {
           });
 
           // Link under the global post set
-          gun.get('feedposts').get(postID).put({ post_id: postID });
+          // ✅ Improved version – store a full preview for HomePage
+          gun.get('feedposts').get(postID).put({
+            post_id: postID,
+            title: postData.title,
+            banner: postData.banner,
+            caption: postData.caption,
+            category: postData.category,
+            createdAt: postData.createdAt,
+            uploader: postData.authorUsername,
+          });
           // Verify the data was saved by reading it back
           const savedData = await new Promise((resolve) => {
             postRef.on((data) => resolve(data));
@@ -200,24 +207,6 @@ const PostEditModal = ({ post = {}, onClose, onSave }) => {
     setFormData((prev) => ({
       ...prev,
       caption: text,
-    }));
-  };
-
-  const handleTagAdd = () => {
-    const clean = tagInput.trim();
-    if (clean && !formData.tags.includes(clean)) {
-      setFormData((prev) => ({
-        ...prev,
-        tags: [...prev.tags, clean],
-      }));
-      setTagInput('');
-    }
-  };
-
-  const handleTagRemove = (index) => {
-    setFormData((prev) => ({
-      ...prev,
-      tags: prev.tags.filter((_, i) => i !== index),
     }));
   };
 

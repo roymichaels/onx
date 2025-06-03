@@ -45,18 +45,6 @@ const PostPostCard = () => {
         }
       });
 
-      // Remove tags and blocks
-      const postRef = gun.get(`post/${id}`);
-      postRef
-        .get('blocks')
-        .map()
-        .on((_, key) => postRef.get('blocks').get(key).put(null));
-      postRef
-        .get('tags')
-        .map()
-        .on((_, key) => postRef.get('tags').get(key).put(null));
-      postRef.get('author').put(null);
-
       // Remove the post itself
       postRef.put(null);
 
@@ -68,13 +56,16 @@ const PostPostCard = () => {
   };
 
   useEffect(() => {
-    if (!user.is) return;
+    if (!user.is) {
+      user.recall({ sessionStorage: true });
+      return;
+    }
 
     const fetchpost = async () => {
       const postRef = gun.get(`post/${id}`);
       postRef.on((meta) => {
         if (!meta || typeof meta !== 'object') return;
-        // Normalize banner
+
         const banner = Array.isArray(meta.banner)
           ? meta.banner
           : [
@@ -86,19 +77,34 @@ const PostPostCard = () => {
                 type: meta.banner?.endsWith('.mp4') ? 'video' : 'image',
               },
             ];
+
         setpostData({
           ...meta,
           banner,
           title: meta.title || '',
           des: meta.des || '',
           caption: meta.caption || '',
-          tags: meta.tags || [],
           category: meta.category || '',
           authorUsername: meta.authorUsername || 'הקונגרס הציוני',
           createdAt: meta.createdAt || new Date().toISOString(),
         });
+
+        // Fetch pricing tiers
+        gun
+          .get(`pricing/${meta.category}`)
+          .map()
+          .once((tier) => {
+            if (tier && tier.id) {
+              setPricing((prev) => {
+                const exists = prev.find((t) => t.id === tier.id);
+                if (exists) return prev;
+                return [...prev, tier];
+              });
+            }
+          });
       });
     };
+
     fetchpost();
   }, [id, user.is]);
 
@@ -215,6 +221,17 @@ const PostPostCard = () => {
             </span>
           </div>
         )}
+        {pricing.length > 0 && (
+          <div className="px-4 pt-2">
+            <button
+              onClick={() => setIsPricingOpen(true)}
+              className="btn-light text-sm border text-blue-600 border-blue-400 px-3 py-1 rounded hover:bg-blue-50 transition"
+            >
+              הצג טווחי מחירים
+            </button>
+          </div>
+        )}
+
         {/* Caption */}
         {postData.caption && (
           <div className="px-4 pt-2">
@@ -233,24 +250,34 @@ const PostPostCard = () => {
             ></div>
           </div>
         )}
-        {/* Tags */}
-        {Array.isArray(postData.tags) && postData.tags.length > 0 && (
-          <div className="px-4 pt-2 flex flex-wrap gap-2">
-            {postData.tags.map((tag, i) => (
-              <span
-                key={i}
-                className="bg-gray-100 px-2 py-1 rounded-full text-gray-700 text-xs"
-              >
-                #{tag}
-              </span>
-            ))}
-          </div>
-        )}
         {/* Created At */}
         <div className="px-4 py-3 text-right">
           <p className="text-xs text-gray-500">{formattedDate}</p>
         </div>
       </div>
+      {isPricingOpen && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex justify-center items-center">
+          <div className="bg-white rounded-lg p-6 w-[90vw] max-w-sm relative">
+            <button
+              onClick={() => setIsPricingOpen(false)}
+              className="absolute top-2 right-3 text-gray-600 text-lg"
+            >
+              ✖
+            </button>
+            <h3 className="text-xl font-bold mb-4">מחיר לפי כמות</h3>
+            <ul className="space-y-2 text-right">
+              {pricing.map((tier) => (
+                <li key={tier.id} className="text-gray-800">
+                  <span className="font-medium">
+                    {tier.min}–{tier.max} גרם:
+                  </span>{' '}
+                  <span className="font-bold">{tier.price}₪</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
 
       {/* Edit Modal */}
       {editpostData && (

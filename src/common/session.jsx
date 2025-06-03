@@ -16,7 +16,18 @@ const logout = () => {
 };
 
 // Export both naming conventions to maintain compatibility
-export const logoutUser = logout;
+export const logoutUser = () => {
+  try {
+    user.leave();
+    indexedDB.deleteDatabase('radata');
+    sessionStorage.clear();
+    localStorage.clear();
+    window.location.href = '/signin';
+  } catch (e) {
+    console.error('Logout failed', e);
+    window.location.href = '/signin';
+  }
+};
 
 export const storeInSession = (key, value) => {
   const data = typeof value === 'string' ? value : JSON.stringify(value);

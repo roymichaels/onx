@@ -32,11 +32,8 @@ const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!user.is) return;
     const seen = new Set();
-    let temp = [];
-    let renderTimeout;
-    let forceRenderTimeout;
+    const temp = [];
     const ref = gun.get(dataPath);
 
     const handleStory = (story) => {
@@ -52,29 +49,15 @@ const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
       seen.add(story.id);
       temp.push(story);
 
-      clearTimeout(renderTimeout);
-      renderTimeout = setTimeout(() => {
-        setStories(
-          temp.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
-        );
-        setLoading(false);
-      }, 1000);
-    };
-
-    forceRenderTimeout = setTimeout(() => {
       setStories(
-        temp.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
+        [...temp].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
       );
       setLoading(false);
-    }, 3000);
+    };
 
     ref.map().on(handleStory);
-    return () => {
-      ref.off();
-      clearTimeout(renderTimeout);
-      clearTimeout(forceRenderTimeout);
-    };
-  }, [dataPath, user.is]);
+    return () => ref.off();
+  }, [dataPath]);
 
   const handleUploadStory = async (e) => {
     const files = Array.from(e.target.files || []);
@@ -94,7 +77,7 @@ const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
           if (!mediaUrl) throw new Error('No media URL returned');
 
           const storyId = `${Date.now()}-${Math.random()}`;
-          const mediaType = file.type.startsWith('video') ? 'video' : 'image';
+          const mediaType = file?.type?.includes('video') ? 'video' : 'image';
 
           await new Promise((resolve, reject) => {
             gun
@@ -119,7 +102,6 @@ const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
           toast.success(`Uploaded ${file.name}`);
         } catch (err) {
           toast.error(`Failed to upload ${file.name}: ${err.message}`);
-          console.error(err);
         }
       }
     } finally {
@@ -131,18 +113,16 @@ const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
 
   const handlePrevStory = (e) => {
     e.stopPropagation();
-    setCurrentIndex((prev) => (prev > 0 ? prev - 1 : stories.length - 1));
-    setCurrentStory(
-      stories[currentIndex > 0 ? currentIndex - 1 : stories.length - 1]
-    );
+    const newIndex = currentIndex > 0 ? currentIndex - 1 : stories.length - 1;
+    setCurrentIndex(newIndex);
+    setCurrentStory(stories[newIndex]);
   };
 
   const handleNextStory = (e) => {
     e.stopPropagation();
-    setCurrentIndex((prev) => (prev < stories.length - 1 ? prev + 1 : 0));
-    setCurrentStory(
-      stories[currentIndex < stories.length - 1 ? currentIndex + 1 : 0]
-    );
+    const newIndex = currentIndex < stories.length - 1 ? currentIndex + 1 : 0;
+    setCurrentIndex(newIndex);
+    setCurrentStory(stories[newIndex]);
   };
 
   const handleDeleteStory = (storyId) => {
@@ -154,17 +134,6 @@ const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
         toast.success('Story deleted');
       });
   };
-
-  useEffect(() => {
-    const handleKeyPress = (e) => {
-      if (!currentStory) return;
-      if (e.key === 'ArrowLeft') handlePrevStory(e);
-      else if (e.key === 'ArrowRight') handleNextStory(e);
-      else if (e.key === 'Escape') setCurrentStory(null);
-    };
-    window.addEventListener('keydown', handleKeyPress);
-    return () => window.removeEventListener('keydown', handleKeyPress);
-  }, [currentStory, currentIndex]);
 
   return (
     <div className="flex flex-col gap-2 left-0">
@@ -204,12 +173,12 @@ const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
         )}
 
         {!loading &&
-          stories.map((story) => (
+          stories.map((story, i) => (
             <div key={story.id} className="flex flex-col items-center">
               <div
                 className="w-20 h-20 rounded-full flex items-center justify-center bg-gray-200 border-2 border-gray-300 relative hover:scale-110 hover:shadow-lg transition-transform"
                 onClick={() => {
-                  setCurrentIndex(stories.findIndex((s) => s.id === story.id));
+                  setCurrentIndex(i);
                   setCurrentStory(story);
                 }}
               >
@@ -251,23 +220,10 @@ const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
           onClick={() => setCurrentStory(null)}
         >
           <button
-            className="absolute left-4 top-1/2 -translate-y-1/2 text-black hover:text-gray-300 z-10 p-4"
+            className="absolute left-4 top-1/2 -translate-y-1/2 text-white z-10 p-4"
             onClick={handlePrevStory}
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="h-8 w-8"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M15 19l-7-7 7-7"
-              />
-            </svg>
+            ◀
           </button>
 
           <div
@@ -305,23 +261,10 @@ const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
           </div>
 
           <button
-            className="absolute right-4 top-1/2 -translate-y-1/2 text-black hover:text-gray-300 z-10 p-4"
+            className="absolute right-4 top-1/2 -translate-y-1/2 text-white z-10 p-4"
             onClick={handleNextStory}
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="h-8 w-8"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M9 5l7 7-7 7"
-              />
-            </svg>
+            ▶
           </button>
         </div>
       )}
