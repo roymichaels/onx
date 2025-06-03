@@ -34,65 +34,55 @@ const PostPostCard = () => {
     if (!window.confirm('Are you sure you want to delete this post?')) return;
 
     try {
-      // Remove from feedposts
       gun.get('feedposts').get(id).put(null);
-
-      // Remove from user's posts
       const userPostsRef = gun.get(`user/${user.is.pub}/posts`);
-      userPostsRef.map().on((data, key) => {
+      userPostsRef.map().once((data, key) => {
         if (data?.post_id === id) {
           userPostsRef.get(key).put(null);
         }
       });
-
-      // Remove the post itself
       gun.get(`post/${id}`).put(null);
-
       toast.success('Post deleted');
-      navigate('/'); // Go back to homepage
+      navigate('/');
     } catch (err) {
       toast.error('Failed to delete post');
     }
   };
 
   useEffect(() => {
-    if (!user.is) {
-      user.recall({ sessionStorage: true });
-      return;
-    }
+    const postRef = gun.get(`post/${id}`);
+    postRef.once((meta) => {
+      console.log('Fetched post:', meta);
 
-    const fetchpost = async () => {
-      const postRef = gun.get(`post/${id}`);
-      postRef.on((meta) => {
-        if (!meta || typeof meta !== 'object') {
-          console.warn('Post not found or malformed:', meta);
-          return;
-        }
+      if (!meta || typeof meta !== 'object') {
+        console.warn('Post not found or malformed:', meta);
+        return;
+      }
 
-        const banner = Array.isArray(meta.banner)
-          ? meta.banner
-          : [
-              {
-                url:
-                  typeof meta.banner === 'string'
-                    ? meta.banner
-                    : meta.banner?.url || '',
-                type: meta.banner?.endsWith('.mp4') ? 'video' : 'image',
-              },
-            ];
+      const banner = Array.isArray(meta.banner)
+        ? meta.banner
+        : [
+            {
+              url:
+                typeof meta.banner === 'string'
+                  ? meta.banner
+                  : meta.banner?.url || '',
+              type: meta.banner?.endsWith('.mp4') ? 'video' : 'image',
+            },
+          ];
 
-        setpostData({
-          ...meta,
-          banner,
-          title: meta.title || '',
-          des: meta.des || '',
-          caption: meta.caption || '',
-          category: meta.category || '',
-          authorUsername: meta.authorUsername || 'הקונגרס הציוני',
-          createdAt: meta.createdAt || new Date().toISOString(),
-        });
+      setpostData({
+        ...meta,
+        banner,
+        title: meta.title || '',
+        des: meta.des || '',
+        caption: meta.caption || '',
+        category: meta.category || '',
+        authorUsername: meta.authorUsername || 'הקונגרס הציוני',
+        createdAt: meta.createdAt || new Date().toISOString(),
+      });
 
-        // Fetch pricing tiers
+      if (meta.category) {
         gun
           .get(`pricing/${meta.category}`)
           .map()
@@ -105,11 +95,9 @@ const PostPostCard = () => {
               });
             }
           });
-      });
-    };
-
-    fetchpost();
-  }, [id, user.is]);
+      }
+    });
+  }, [id]);
 
   if (!postData)
     return <p className="text-center py-20 text-gray-500">Loading post...</p>;
@@ -134,43 +122,42 @@ const PostPostCard = () => {
             </div>
           </div>
           {adminChecked && isAdmin && (
-            <div className="relative z-10">
-              <Menu as="div" className="relative inline-block text-left">
-                <Menu.Button className="text-gray-500 hover:text-black transition">
-                  <i className="fi fi-rr-menu-dots text-xl"></i>
-                </Menu.Button>
-                <Menu.Items className="absolute right-0 mt-2 w-28 origin-top-right bg-white border border-gray-200 divide-y divide-gray-100 rounded-md shadow-lg focus:outline-none z-50">
-                  <div className="px-1 py-1">
-                    <Menu.Item>
-                      {({ active }) => (
-                        <button
-                          onClick={() => setEditpostData(postData)}
-                          className={`${
-                            active ? 'bg-gray-100' : ''
-                          } w-full text-left px-3 py-2 text-sm text-gray-700`}
-                        >
-                          ✏️ Edit
-                        </button>
-                      )}
-                    </Menu.Item>
-                    <Menu.Item>
-                      {({ active }) => (
-                        <button
-                          onClick={handleDelete}
-                          className={`${
-                            active ? 'bg-red-100 text-red-600' : 'text-red-500'
-                          } w-full text-left px-3 py-2 text-sm`}
-                        >
-                          ❌ Delete
-                        </button>
-                      )}
-                    </Menu.Item>
-                  </div>
-                </Menu.Items>
-              </Menu>
-            </div>
+            <Menu as="div" className="relative inline-block text-left z-10">
+              <Menu.Button className="text-gray-500 hover:text-black transition">
+                <i className="fi fi-rr-menu-dots text-xl"></i>
+              </Menu.Button>
+              <Menu.Items className="absolute right-0 mt-2 w-28 origin-top-right bg-white border border-gray-200 divide-y divide-gray-100 rounded-md shadow-lg">
+                <div className="px-1 py-1">
+                  <Menu.Item>
+                    {({ active }) => (
+                      <button
+                        onClick={() => setEditpostData(postData)}
+                        className={`${
+                          active ? 'bg-gray-100' : ''
+                        } w-full text-left px-3 py-2 text-sm text-gray-700`}
+                      >
+                        ✏️ Edit
+                      </button>
+                    )}
+                  </Menu.Item>
+                  <Menu.Item>
+                    {({ active }) => (
+                      <button
+                        onClick={handleDelete}
+                        className={`${
+                          active ? 'bg-red-100 text-red-600' : 'text-red-500'
+                        } w-full text-left px-3 py-2 text-sm`}
+                      >
+                        ❌ Delete
+                      </button>
+                    )}
+                  </Menu.Item>
+                </div>
+              </Menu.Items>
+            </Menu>
           )}
         </div>
+
         {/* Banner */}
         <div className="w-full aspect-square bg-gray-100">
           {Array.isArray(postData.banner) &&
@@ -183,7 +170,6 @@ const PostPostCard = () => {
                 controlsList="nodownload"
                 preload="metadata"
                 className="w-full h-full object-cover"
-                webkit-playsinline="true"
               />
             ) : (
               <img
@@ -193,11 +179,11 @@ const PostPostCard = () => {
               />
             ))}
         </div>
-        {/* Stories for this post post */}
+
         <hr className="my-4" />
         <Stories dataPath={`post/${id}/stories`} isAdmin={isAdmin} />
         <hr className="my-4" />
-        {/* Category */}
+
         {postData.category && (
           <div className="px-4 pt-4">
             <span className="text-xs text-gray-500 uppercase font-semibold tracking-wide">
@@ -205,17 +191,17 @@ const PostPostCard = () => {
             </span>
           </div>
         )}
-        {/* Title */}
+
         <div className="px-4 pt-2">
           <h2 className="text-2xl font-bold">{postData.title}</h2>
         </div>
-        {/* Description */}
+
         {postData.des && (
           <div className="px-4 pt-2">
             <p className="text-gray-700">{postData.des}</p>
           </div>
         )}
-        {/* strainType */}
+
         {postData.strainType && (
           <div className="px-4 pt-4">
             <span className="text-xs text-gray-500 uppercase font-semibold tracking-wide">
@@ -224,6 +210,7 @@ const PostPostCard = () => {
             </span>
           </div>
         )}
+
         {pricing.length > 0 && (
           <div className="px-4 pt-2">
             <button
@@ -235,7 +222,6 @@ const PostPostCard = () => {
           </div>
         )}
 
-        {/* Caption */}
         {postData.caption && (
           <div className="px-4 pt-2">
             <div
@@ -243,21 +229,22 @@ const PostPostCard = () => {
               dir="rtl"
               dangerouslySetInnerHTML={{
                 __html: postData.caption
-                  .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') // bold **text**
+                  .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
                   .replace(
                     /\[(.*?)\]\((.*?)\)/g,
-                    '<a href="$2" class="text-blue-600 underline" target="_blank">$1</a>'
-                  ) // [text](url)
-                  .replace(/\n/g, '<br />'), // line breaks
+                    '<a href="$2" class="text-blue-600 underline" target="_blank" rel="noopener noreferrer">$1</a>'
+                  )
+                  .replace(/\n/g, '<br />'),
               }}
             ></div>
           </div>
         )}
-        {/* Created At */}
+
         <div className="px-4 py-3 text-right">
           <p className="text-xs text-gray-500">{formattedDate}</p>
         </div>
       </div>
+
       {isPricingOpen && (
         <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex justify-center items-center">
           <div className="bg-white rounded-lg p-6 w-[90vw] max-w-sm relative">
@@ -282,7 +269,6 @@ const PostPostCard = () => {
         </div>
       )}
 
-      {/* Edit Modal */}
       {editpostData && (
         <div
           className="fixed inset-0 bg-black bg-opacity-50 z-50 flex justify-center items-center"

@@ -25,11 +25,11 @@ const formatRelativeTime = (dateString) => {
 const HomePage = () => {
   const { isAdmin } = useAdmin();
   const { userAuth } = useContext(UserContext);
-  const [loadingPosts, setLoadingPosts] = useState(true); // NEW
 
+  const [loadingPosts, setLoadingPosts] = useState(true);
   const [editpost, setEditpost] = useState(null);
   const [posts, setposts] = useState([]);
-  const [selectedCategory, setSelectedCategory] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('all');
   const [categories, setCategories] = useState([
     { key: 'all', name: 'All', imageUrl: '../imgs/logo.png' },
   ]);
@@ -39,49 +39,67 @@ const HomePage = () => {
   useEffect(() => {
     if (!userAuth) return;
 
-    const loaded = [];
+    const loaded = {};
     const feedRef = gun.get('feedposts');
 
-    const timeout = setTimeout(() => {
-      setposts([...loaded]);
-      setLoadingPosts(false);
-    }, 1500); // ⏱ wait max 1.5s then render whatever is fetched
-
-    const listener = feedRef.map().on((data, key) => {
+    const listener = feedRef.map().on((data) => {
       if (!data?.post_id) return;
+      const postRef = gun.get(`post/${data.post_id}`);
 
-      gun.get(`post/${data.post_id}`).on((post) => {
+      postRef.on((post) => {
         if (!post || post.deleted) return;
 
-        const exists = loaded.some((p) => p.post_id === post.post_id);
-        if (!exists) {
-          loaded.push({ ...post, post_id: data.post_id });
-          setposts([...loaded]);
-        }
+        loaded[post.post_id] = {
+          ...post,
+          post_id: data.post_id,
+        };
+
+        setposts(Object.values(loaded));
         setLoadingPosts(false);
       });
     });
 
     return () => {
-      clearTimeout(timeout);
       feedRef.off();
+      Object.keys(loaded).forEach((id) => {
+        gun.get(`post/${id}`).off();
+      });
     };
   }, [userAuth]);
+
+  useEffect(() => {
+    const categorySet = new Set();
+    gun
+      .get('user')
+      .map()
+      .once((_, pub) => {
+        gun
+          .get(`user/${pub}/categories`)
+          .map()
+          .once((val, key) => {
+            if (val === true) {
+              categorySet.add(key);
+              setCategories([
+                { key: 'all', name: 'All', imageUrl: '../imgs/logo.png' },
+                ...Array.from(categorySet).map((c) => ({
+                  key: c,
+                  name: c.charAt(0).toUpperCase() + c.slice(1),
+                  imageUrl: '../imgs/logo.png',
+                })),
+              ]);
+            }
+          });
+      });
+  }, []);
 
   const handleDelete = async (post_id) => {
     const confirm = window.confirm('Delete this post?');
     if (!confirm) return;
     gun.get('feedposts').get(post_id).put(null);
+    gun.get(`post/${post_id}`).put(null);
     toast.success('Deleted post');
     setposts((prev) => prev.filter((p) => p.post_id !== post_id));
   };
-
-  const filteredposts =
-    selectedCategory && selectedCategory !== 'all'
-      ? posts.filter(
-          (post) => normalized(post.category) === normalized(selectedCategory)
-        )
-      : posts;
 
   const handleCreatePost = () => {
     setShowCreateModal(true);
@@ -95,6 +113,13 @@ const HomePage = () => {
       strainType: '',
     });
   };
+
+  const filteredposts =
+    selectedCategory && selectedCategory !== 'all'
+      ? posts.filter(
+          (post) => normalized(post.category) === normalized(selectedCategory)
+        )
+      : posts;
 
   return (
     <>
@@ -213,13 +238,14 @@ const HomePage = () => {
           {isAdmin && (
             <button
               onClick={handleCreatePost}
-              className="items-center flex justify-center"
+              className="items-center flex justify-center mt-4"
               title="Create Post"
             >
               <i className="fi fi-rr-file-edit text-2xl"></i>
             </button>
           )}
         </section>
+
         {(showCreateModal || editpost) && (
           <PostEditModal
             post={editpost || newpost}
@@ -229,9 +255,26 @@ const HomePage = () => {
               setNewpost(null);
             }}
             onSave={(postData) => {
-              setposts((prev) =>
-                prev.map((b) => (b.post_id === postData.post_id ? postData : b))
-              );
+              // Save to GUN
+              gun.get(`post/${postData.post_id}`).put(postData);
+              gun
+                .get('feedposts')
+                .get(postData.post_id)
+                .put({ post_id: postData.post_id });
+
+              setposts((prev) => {
+                const index = prev.findIndex(
+                  (p) => p.post_id === postData.post_id
+                );
+                if (index !== -1) {
+                  const newList = [...prev];
+                  newList[index] = postData;
+                  return newList;
+                } else {
+                  return [...prev, postData];
+                }
+              });
+
               toast.success('Saved successfully');
               setShowCreateModal(false);
               setEditpost(null);

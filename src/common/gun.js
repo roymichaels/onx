@@ -14,6 +14,7 @@ export const gun = Gun({
 export const user = gun.user().recall({ sessionStorage: true });
 export { SEA };
 window.Gun = gun;
+window.gun = gun;
 
 // ✅ Map alias to pub (safe version)
 export const mapAliasToPub = (alias, pub) => {
