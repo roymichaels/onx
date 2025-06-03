@@ -35,21 +35,16 @@ const App = () => {
 
     if (!user.is) user.recall({ sessionStorage: true });
 
-    const interval = setInterval(() => {
-      if (user?.is?.pub) {
-        user.get('alias').once((alias) => {
-          if (!alias) return;
-          const sessionUser = {
-            username: alias,
-            access_token: user.is.pub,
-            profile_img: user.is.profile_img || '/default-profile.png',
-          };
-          setUserAuth(sessionUser);
-          setLoading(false);
-          clearInterval(interval);
+    user.get('alias').once((alias) => {
+      if (alias) {
+        setUserAuth({
+          username: alias,
+          access_token: user.is.pub,
+          profile_img: user.is.profile_img || '/default-profile.png',
         });
       }
-    }, 300);
+      setLoading(false);
+    });
 
     return () => clearInterval(interval);
   }, [isAuthRoute]);
@@ -60,6 +55,11 @@ const App = () => {
         Loading user...
       </div>
     );
+  }
+
+  // 🚨 If not loading AND no userAuth, redirect to /signin
+  if (!userAuth && !isAuthRoute) {
+    return <Navigate to="/signin" replace />;
   }
 
   return (
