@@ -1,4 +1,4 @@
-// ✅ FULLY FIXED Stories Component with Loader + Stable Upload Handling
+// ✅ FULL Stories Component — Extensive Version with Full Validation, Video Support (.mp4 + .mov), No Upload Limit
 import { useContext, useState, useEffect } from 'react';
 import { UserContext } from '../App';
 import { user, gun } from '../common/gun';
@@ -66,13 +66,12 @@ const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
     setIsUploading(true);
     setUploadProgress(0);
 
-    const uploadQueue = files.slice(0, 5);
     try {
-      for (let index = 0; index < uploadQueue.length; index++) {
-        const file = uploadQueue[index];
+      for (let index = 0; index < files.length; index++) {
+        const file = files[index];
         try {
-          setUploadProgress(Math.round((index / uploadQueue.length) * 100));
-          validateFileForPinata(file);
+          setUploadProgress(Math.round((index / files.length) * 100));
+          await validateFileForPinata(file);
           const mediaUrl = await uploadImageToPinata(file);
           if (!mediaUrl) throw new Error('No media URL returned');
 
@@ -92,21 +91,19 @@ const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
                   timestamp: new Date().toISOString(),
                   type: 'feed_story',
                 },
-                (ack) => {
-                  if (ack.err) reject(new Error(ack.err));
-                  else resolve();
-                }
+                (ack) => (ack.err ? reject(new Error(ack.err)) : resolve())
               );
           });
 
           toast.success(`Uploaded ${file.name}`);
         } catch (err) {
-          toast.error(`Failed to upload ${file.name}: ${err.message}`);
+          toast.error(`Failed ${file.name}: ${err.message}`);
+          continue;
         }
       }
     } finally {
       setIsUploading(false);
-      setUploadProgress(0);
+      setUploadProgress(100);
       e.target.value = '';
     }
   };
