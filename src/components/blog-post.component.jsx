@@ -46,7 +46,7 @@ const PostPostCard = () => {
       });
 
       // Remove the post itself
-      postRef.put(null);
+      gun.get(`post/${id}`).put(null);
 
       toast.success('Post deleted');
       navigate('/'); // Go back to homepage
@@ -64,7 +64,10 @@ const PostPostCard = () => {
     const fetchpost = async () => {
       const postRef = gun.get(`post/${id}`);
       postRef.on((meta) => {
-        if (!meta || typeof meta !== 'object') return;
+        if (!meta || typeof meta !== 'object') {
+          console.warn('Post not found or malformed:', meta);
+          return;
+        }
 
         const banner = Array.isArray(meta.banner)
           ? meta.banner
