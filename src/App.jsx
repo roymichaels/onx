@@ -21,6 +21,7 @@ const App = () => {
   const isAuthRoute = ['/signin', '/signup'].includes(location.pathname);
 
   useEffect(() => {
+    let timeout;
     if (isAuthRoute) {
       setLoading(false);
       return;
@@ -33,9 +34,15 @@ const App = () => {
       return;
     }
 
+    // Fallback: Timeout after 5s if GUN fails
+    timeout = setTimeout(() => {
+      setLoading(false);
+    }, 5000);
+
     if (!user.is) user.recall({ sessionStorage: true });
 
     user.get('alias').once((alias) => {
+      clearTimeout(timeout);
       if (alias) {
         setUserAuth({
           username: alias,
@@ -45,6 +52,8 @@ const App = () => {
       }
       setLoading(false);
     });
+
+    return () => clearTimeout(timeout);
   }, [location.pathname]);
 
   if (loading) {
@@ -53,6 +62,11 @@ const App = () => {
         Loading...
       </div>
     );
+  }
+
+  // Force redirect after loading if not authenticated
+  if (!userAuth && !isAuthRoute) {
+    return <Navigate to="/signin" replace />;
   }
 
   return (
@@ -79,8 +93,7 @@ const App = () => {
             path="/signup"
             element={<UserAuthForm key="signup" type="sign-up" />}
           />
-          {/* 👇 Catch any other route and send to signin */}
-          <Route path="*" element={<Navigate to="/signin" />} />
+          <Route path="*" element={<Navigate to="/signin" replace />} />
         </Routes>
       )}
     </UserContext.Provider>
