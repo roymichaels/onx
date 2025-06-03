@@ -39,7 +39,7 @@ const PostPostCard = () => {
 
       // Remove from user's posts
       const userPostsRef = gun.get(`user/${user.is.pub}/posts`);
-      userPostsRef.map().once((data, key) => {
+      userPostsRef.map().on((data, key) => {
         if (data?.post_id === id) {
           userPostsRef.get(key).put(null);
         }
@@ -50,11 +50,11 @@ const PostPostCard = () => {
       postRef
         .get('blocks')
         .map()
-        .once((_, key) => postRef.get('blocks').get(key).put(null));
+        .on((_, key) => postRef.get('blocks').get(key).put(null));
       postRef
         .get('tags')
         .map()
-        .once((_, key) => postRef.get('tags').get(key).put(null));
+        .on((_, key) => postRef.get('tags').get(key).put(null));
       postRef.get('author').put(null);
 
       // Remove the post itself
@@ -68,9 +68,11 @@ const PostPostCard = () => {
   };
 
   useEffect(() => {
+    if (!user.is) return;
+
     const fetchpost = async () => {
       const postRef = gun.get(`post/${id}`);
-      postRef.once((meta) => {
+      postRef.on((meta) => {
         if (!meta || typeof meta !== 'object') return;
         // Normalize banner
         const banner = Array.isArray(meta.banner)
@@ -98,7 +100,7 @@ const PostPostCard = () => {
       });
     };
     fetchpost();
-  }, [id]);
+  }, [id, user.is]);
 
   if (!postData)
     return <p className="text-center py-20 text-gray-500">Loading post...</p>;

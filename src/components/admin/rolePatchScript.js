@@ -6,13 +6,13 @@ export const patchUserRoles = () => {
   gun
     .get('user')
     .map()
-    .once((userData, pubKey) => {
+    .on((userData, pubKey) => {
       if (!userData || seen.has(pubKey)) return;
       seen.add(pubKey);
 
       const userRef = gun.get('user').get(pubKey);
 
-      userRef.get('role').once((role) => {
+      userRef.get('role').on((role) => {
         if (!role || typeof role !== 'string') {
           userRef.get('role').put('user');
           console.log(`✅ Set role for ${userData.alias || pubKey}`);

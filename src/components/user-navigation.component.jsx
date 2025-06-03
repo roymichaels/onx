@@ -16,38 +16,23 @@ const UserNavigationPanel = () => {
 
   const signOutUser = async () => {
     try {
-      // Clear Gun.js session
-      await user.leave();
+      // 1. Leave Gun session (don't await, just trigger)
+      if (user && user.leave) user.leave();
 
-      // Clear React context
+      // 2. Clear in-memory + persisted auth
       setUserAuth({});
-
-      // Clear all session data
-      await logoutUser();
-
-      // Clear IndexedDB
-      await new Promise((resolve) => {
-        const deleteRequest = indexedDB.deleteDatabase('radata');
-        deleteRequest.onsuccess = () => {
-          console.log('Gun.js database cleared');
-          resolve();
-        };
-        deleteRequest.onerror = () => {
-          console.error('Failed to clear Gun.js database');
-          resolve();
-        };
-      });
-
-      // Force hard refresh and redirect
-      window.location.replace('/signin?t=' + new Date().getTime());
-      window.location.reload(true);
-    } catch (error) {
-      console.error('Sign out error:', error);
-      // Nuclear option: clear everything and reload
       sessionStorage.clear();
       localStorage.clear();
+
+      // 3. Wipe IndexedDB clean
+      indexedDB.deleteDatabase('radata');
+
+      // 4. Navigate to login directly (without reload conflicts)
+      navigate('/signin?t=' + Date.now(), { replace: true });
+    } catch (error) {
+      console.error('Sign out error:', error);
+      // fallback in worst case
       window.location.replace('/signin');
-      window.location.reload(true);
     }
   };
 

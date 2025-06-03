@@ -10,7 +10,7 @@ const AdminPostList = () => {
       gun
         .get('post')
         .map()
-        .once((post, key) => {
+        .on((post, key) => {
           if (post && post.post_id) {
             fetchedPosts.push({ ...post, key });
           }

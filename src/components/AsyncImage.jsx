@@ -5,7 +5,7 @@ const AsyncImage = ({ fileRef, caption }) => {
   const [url, setUrl] = useState('');
 
   useEffect(() => {
-    gun.get(fileRef).once((val) => {
+    gun.get(fileRef).on((val) => {
       if (val && typeof val === 'string') {
         setUrl(val);
       }

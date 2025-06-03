@@ -30,7 +30,7 @@ const Navbar = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    user.get('alias').once((alias) => {
+    user.get('alias').on((alias) => {
       if (!alias) {
         console.error('Alias not found in Gun.js');
         return;

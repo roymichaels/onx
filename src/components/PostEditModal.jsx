@@ -37,7 +37,7 @@ const PostEditModal = ({ post = {}, onClose, onSave }) => {
       gun
         .get('categories')
         .map()
-        .once((cat) => {
+        .on((cat) => {
           if (cat?.key && !categories.find((c) => c.key === cat.key)) {
             setCategories((prev) => [...prev, cat]);
           }
@@ -98,7 +98,7 @@ const PostEditModal = ({ post = {}, onClose, onSave }) => {
       if (!formData.banner) throw new Error('Photo or video is required');
       if (!formData.category) throw new Error('Category is required');
 
-      await updateProgress(20);
+      await updateProgress(25);
 
       // Prepare post data
       const postID = isEditing ? post.post_id : nanoid();
@@ -119,7 +119,7 @@ const PostEditModal = ({ post = {}, onClose, onSave }) => {
         isUserVerified: user.is?.verified || false, // Add verification status
       };
 
-      await updateProgress(40);
+      await updateProgress(50);
 
       // Save main data with retries
       setUploadStatus('Saving post...');
@@ -143,7 +143,7 @@ const PostEditModal = ({ post = {}, onClose, onSave }) => {
           gun.get('feedposts').get(postID).put({ post_id: postID });
           // Verify the data was saved by reading it back
           const savedData = await new Promise((resolve) => {
-            postRef.once((data) => resolve(data));
+            postRef.on((data) => resolve(data));
           });
 
           if (savedData && savedData.post_id === postID) {
@@ -158,44 +158,7 @@ const PostEditModal = ({ post = {}, onClose, onSave }) => {
         }
       }
 
-      await updateProgress(60);
-
-      // Save tags
-      if (Array.isArray(formData.tags) && formData.tags.length > 0) {
-        setUploadStatus('Saving tags...');
-        const tagsRef = postRef.get('tags');
-
-        // Clear existing tags if editing
-        if (isEditing) {
-          await new Promise((resolve) => {
-            tagsRef.map().once((_, key) => {
-              tagsRef.get(key).put(null);
-            });
-            setTimeout(resolve, 1000);
-          });
-        }
-
-        // Save new tags with verification
-        await Promise.all(
-          formData.tags.map((tag, i) =>
-            tag?.trim()
-              ? new Promise((resolve, reject) => {
-                  const timeout = setTimeout(
-                    () => reject(new Error('Tag timeout')),
-                    15000
-                  );
-                  tagsRef.get(`tag-${i}`).put(tag.trim(), (ack) => {
-                    clearTimeout(timeout);
-                    if (ack.err) reject(new Error(ack.err));
-                    else resolve();
-                  });
-                })
-              : Promise.resolve()
-          )
-        );
-      }
-
-      await updateProgress(80);
+      await updateProgress(70);
 
       // Link to user profile
       if (!isEditing) {
@@ -218,7 +181,7 @@ const PostEditModal = ({ post = {}, onClose, onSave }) => {
       await updateProgress(100);
 
       toast.success(isEditing ? 'Post updated!' : 'Post published!');
-      onSave({ ...postData, tags: formData.tags || [] });
+      onSave({ ...postData, post_id: postID });
 
       await new Promise((resolve) => setTimeout(resolve, 1000));
       navigate(`/post/${postID}`);
@@ -374,49 +337,6 @@ const PostEditModal = ({ post = {}, onClose, onSave }) => {
               isAdmin={true}
               disabled={isPublishing}
             />
-          </div>
-
-          {/* Tags */}
-          <div>
-            <div className="flex gap-2 mb-2">
-              <input
-                className="input-box flex-1 text-sm"
-                placeholder="Add tag"
-                value={tagInput}
-                onChange={(e) => setTagInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    handleTagAdd();
-                  }
-                }}
-                disabled={isPublishing}
-              />
-              <button
-                onClick={handleTagAdd}
-                className="bg-black text-white text-sm px-3 rounded hover:bg-gray-800 disabled:opacity-50"
-                disabled={isPublishing}
-              >
-                Add
-              </button>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {formData.tags.map((tag, i) => (
-                <span
-                  key={i}
-                  className="bg-gray-100 text-gray-700 text-xs px-2 py-0.5 rounded-full flex items-center gap-1"
-                >
-                  #{tag}
-                  <button
-                    onClick={() => handleTagRemove(i)}
-                    className="hover:text-red-500 disabled:opacity-50"
-                    disabled={isPublishing}
-                  >
-                    ×
-                  </button>
-                </span>
-              ))}
-            </div>
           </div>
         </div>
 

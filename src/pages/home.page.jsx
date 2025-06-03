@@ -46,13 +46,15 @@ const HomePage = () => {
   const [newpost, setNewpost] = useState(null);
 
   useEffect(() => {
+    if (!user.is) return;
+
     const loaded = [];
     gun
       .get('feedposts')
       .map()
-      .once((data, key) => {
+      .on((data, key) => {
         if (!data || !data.post_id) return;
-        gun.get(`post/${data.post_id}`).once((post) => {
+        gun.get(`post/${data.post_id}`).on((post) => {
           if (!post || !post.post_id || post.deleted) return;
           // Prevent duplicates
           if (!loaded.some((p) => p.post_id === post.post_id)) {
@@ -61,7 +63,7 @@ const HomePage = () => {
           }
         });
       });
-  }, []);
+  }, [user.is]);
 
   const handleDelete = async (post_id) => {
     if (!user.is?.pub) return alert('Not authenticated');
@@ -73,7 +75,7 @@ const HomePage = () => {
 
       // Remove from user's posts
       const userPostsRef = gun.get(`user/${user.is.pub}/posts`);
-      userPostsRef.map().once((data, key) => {
+      userPostsRef.map().on((data, key) => {
         if (data?.post_id === post_id) {
           userPostsRef.get(key).put(null);
         }
@@ -84,11 +86,11 @@ const HomePage = () => {
       postRef
         .get('blocks')
         .map()
-        .once((_, key) => postRef.get('blocks').get(key).put(null));
+        .on((_, key) => postRef.get('blocks').get(key).put(null));
       postRef
         .get('tags')
         .map()
-        .once((_, key) => postRef.get('tags').get(key).put(null));
+        .on((_, key) => postRef.get('tags').get(key).put(null));
       postRef.get('author').put(null);
 
       // Remove the post itself

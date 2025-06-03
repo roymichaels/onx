@@ -21,12 +21,14 @@ const App = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!user.is) return;
+
     const sessionUser = lookInSessions('user');
     if (sessionUser && sessionUser.access_token) {
       setUserAuth(sessionUser);
     } else {
       user.recall({ sessionStorage: true });
-      user.get('alias').once((alias) => {
+      user.get('alias').on((alias) => {
         if (user.is && alias) {
           setUserAuth({
             username: alias,
@@ -38,7 +40,7 @@ const App = () => {
       });
     }
     setLoading(false);
-  }, []);
+  }, [user.is]);
 
   if (loading) return null; // spinner/loader for prod
 

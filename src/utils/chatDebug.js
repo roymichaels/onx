@@ -6,7 +6,7 @@ export const logIdentity = (pub) => {
   gun
     .user(pub)
     .get('alias')
-    .once((a) => {
+    .on((a) => {
       console.log('[chat] clicked user →', { pub, alias: a });
     });
 };

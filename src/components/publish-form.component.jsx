@@ -37,14 +37,14 @@ const PublishForm = () => {
       gun
         .get('categories')
         .map()
-        .once((category) => {
+        .on((category) => {
           if (category) {
             setCategories((prev) => [...prev, category]);
           }
         });
     };
 
-    user.get('alias').once((alias) => {
+    user.get('alias').on((alias) => {
       const ADMIN_USERNAMES = (import.meta.env.VITE_ADMIN_USERNAMES || 'admin')
         .split(',')
         .map((username) => username.trim());
@@ -115,9 +115,7 @@ const PublishForm = () => {
   };
 
   const handlePublish = async () => {
-    const alias = await new Promise((resolve) =>
-      user.get('alias').once(resolve)
-    );
+    const alias = await new Promise((resolve) => user.get('alias').on(resolve));
     if (!alias || typeof alias !== 'string')
       return toast.error('Missing or invalid username.');
     if (!title.trim()) return toast.error('Title is required');

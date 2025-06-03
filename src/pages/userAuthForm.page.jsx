@@ -91,7 +91,7 @@ const UserAuthForm = ({ type }) => {
                   return;
                 }
 
-                user.get('alias').once((alias) => {
+                user.get('alias').on((alias) => {
                   const finalUsername = alias || user.is.alias || username;
                   const profile = {
                     username: finalUsername,
@@ -115,8 +115,8 @@ const UserAuthForm = ({ type }) => {
       user.auth(username, password, (ack) => {
         if (ack.err) return toast.error('Invalid username or password');
 
-        user.get('profile_img').once((profile_img) => {
-          user.get('alias').once((alias) => {
+        user.get('profile_img').on((profile_img) => {
+          user.get('alias').on((alias) => {
             const finalUsername = alias || user.is.alias || username;
             if (!finalUsername) {
               toast.error('Could not fetch your username. Try again.');

@@ -23,7 +23,7 @@ const EditCategoryModal = ({ category, onClose }) => {
     gun
       .get('categories')
       .map()
-      .once((cat, key) => {
+      .on((cat, key) => {
         if (cat?.key === category.key) {
           gun.get('categories').get(key).put(updated);
           toast.success('Category updated');

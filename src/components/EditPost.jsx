@@ -26,18 +26,18 @@ const EditPost = () => {
   useEffect(() => {
     const fetchpost = async () => {
       const postRef = gun.get(`post/${postId}`);
-      const fetchedpost = await new Promise((resolve) => postRef.once(resolve));
+      const fetchedpost = await new Promise((resolve) => postRef.on(resolve));
       if (!fetchedpost) return toast.error('post not found.');
 
       const blocks = [];
       postRef
         .get('blocks')
         .map()
-        .once((block) => block && blocks.push(block));
+        .on((block) => block && blocks.push(block));
       postRef
         .get('tags')
         .map()
-        .once((tag) => tag && setTags((prev) => [...prev, tag]));
+        .on((tag) => tag && setTags((prev) => [...prev, tag]));
 
       setpost(fetchedpost);
       setTitle(fetchedpost.title || '');
@@ -89,11 +89,11 @@ const EditPost = () => {
     postRef
       .get('blocks')
       .map()
-      .once((_, key) => postRef.get('blocks').get(key).put(null));
+      .on((_, key) => postRef.get('blocks').get(key).put(null));
     postRef
       .get('tags')
       .map()
-      .once((_, key) => postRef.get('tags').get(key).put(null));
+      .on((_, key) => postRef.get('tags').get(key).put(null));
     postRef.get('author').put(null);
     postRef.put(null);
 
@@ -130,7 +130,7 @@ const EditPost = () => {
     postRef
       .get('blocks')
       .map()
-      .once((_, key) => postRef.get('blocks').get(key).put(null));
+      .on((_, key) => postRef.get('blocks').get(key).put(null));
     cleanBlocks.forEach((block) => postRef.get('blocks').set(block));
 
     toast.success('Post updated');

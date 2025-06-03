@@ -24,12 +24,12 @@ export const fetchAllUsers = () => {
       try {
         const [alias, role, profileImg, banned, createdAt, lastActive] =
           await Promise.all([
-            new Promise((r) => gun.user(pub).get('alias').once(r)),
-            new Promise((r) => gun.user(pub).get('role').once(r)),
-            new Promise((r) => gun.user(pub).get('profile_img').once(r)),
-            new Promise((r) => gun.user(pub).get('banned').once(r)),
-            new Promise((r) => gun.user(pub).get('createdAt').once(r)),
-            new Promise((r) => gun.user(pub).get('lastActive').once(r)),
+            new Promise((r) => gun.user(pub).get('alias').on(r)),
+            new Promise((r) => gun.user(pub).get('role').on(r)),
+            new Promise((r) => gun.user(pub).get('profile_img').on(r)),
+            new Promise((r) => gun.user(pub).get('banned').on(r)),
+            new Promise((r) => gun.user(pub).get('createdAt').on(r)),
+            new Promise((r) => gun.user(pub).get('lastActive').on(r)),
           ]);
 
         if (alias) user.username = alias;
@@ -59,7 +59,7 @@ export const fetchAllUsers = () => {
         gun
           .get('users')
           .map()
-          .once((data, pub) => {
+          .on((data, pub) => {
             if (pub) processUser(pub);
           });
         resolve();

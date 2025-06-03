@@ -179,7 +179,7 @@ export const ChatProvider = ({ children }) => {
         gun
           .get(`~${userId}`)
           .get('alias')
-          .once((alias) => {
+          .on((alias) => {
             if (alias) {
               setAliasMap((prev) => ({ ...prev, [userId]: alias }));
             }
@@ -189,7 +189,7 @@ export const ChatProvider = ({ children }) => {
         gun
           .get(`~${userId}`)
           .get('profile_img')
-          .once((avatar) => {
+          .on((avatar) => {
             if (avatar) {
               setAvatarMap((prev) => ({ ...prev, [userId]: avatar }));
             }

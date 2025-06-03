@@ -11,7 +11,7 @@ const PricingClassEditor = ({ categoryKey, onClose }) => {
       gun
         .get(`pricing/${categoryKey}`)
         .map()
-        .once((tier, key) => {
+        .on((tier, key) => {
           if (tier && typeof tier === 'object') {
             setTiers((prev) => {
               const exists = prev.find((t) => t.id === tier.id);
@@ -40,7 +40,7 @@ const PricingClassEditor = ({ categoryKey, onClose }) => {
     gun
       .get(`pricing/${categoryKey}`)
       .map()
-      .once((tier, key) => {
+      .on((tier, key) => {
         if (tier?.id === id) {
           gun.get(`pricing/${categoryKey}`).get(key).put(null);
         }

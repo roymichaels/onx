@@ -64,13 +64,13 @@ const AdminDashboard = () => {
             createdAt,
             lastActive,
           ] = await Promise.all([
-            new Promise((r) => gun.user(userPub).once(r)),
-            new Promise((r) => gun.user(userPub).get('alias').once(r)),
-            new Promise((r) => gun.user(userPub).get('role').once(r)),
-            new Promise((r) => gun.user(userPub).get('profile_img').once(r)),
-            new Promise((r) => gun.user(userPub).get('banned').once(r)),
-            new Promise((r) => gun.user(userPub).get('createdAt').once(r)),
-            new Promise((r) => gun.user(userPub).get('lastActive').once(r)),
+            new Promise((r) => gun.user(userPub).on(r)),
+            new Promise((r) => gun.user(userPub).get('alias').on(r)),
+            new Promise((r) => gun.user(userPub).get('role').on(r)),
+            new Promise((r) => gun.user(userPub).get('profile_img').on(r)),
+            new Promise((r) => gun.user(userPub).get('banned').on(r)),
+            new Promise((r) => gun.user(userPub).get('createdAt').on(r)),
+            new Promise((r) => gun.user(userPub).get('lastActive').on(r)),
           ]);
 
           if (!userData) return;
@@ -100,7 +100,7 @@ const AdminDashboard = () => {
       gun
         .get('users')
         .map()
-        .once((data, userPub) => {
+        .on((data, userPub) => {
           fetchUserData(userPub);
         });
 
@@ -119,7 +119,7 @@ const AdminDashboard = () => {
       gun
         .get('~@')
         .map()
-        .once((data, alias) => {
+        .on((data, alias) => {
           if (data && data['#']) {
             const userPub = data['#'].slice(1).split('/')[0];
             fetchUserData(userPub);
@@ -141,7 +141,7 @@ const AdminDashboard = () => {
       gun
         .get('post')
         .map()
-        .once(async (postData, postId) => {
+        .on(async (postData, postId) => {
           if (!postData || !postId) return;
 
           const fullPost = {
@@ -159,7 +159,7 @@ const AdminDashboard = () => {
                 gun
                   .user(authorPub)
                   .get('alias')
-                  .once((alias) => {
+                  .on((alias) => {
                     fullPost.authorUsername = alias || 'Anonymous';
                     authorResolve();
                   });

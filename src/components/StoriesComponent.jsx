@@ -1,3 +1,4 @@
+// ✅ FULLY FIXED Stories Component with Loader + Stable Upload Handling
 import { useContext, useState, useEffect } from 'react';
 import { UserContext } from '../App';
 import { user, gun } from '../common/gun';
@@ -7,27 +8,18 @@ import { uploadImageToPinata, validateFileForPinata } from '../common/pinata';
 const formatTimeAgo = (timestamp) => {
   const now = new Date();
   const date = new Date(timestamp);
-  const diffMs = now - date;
-  const diffSec = Math.floor(diffMs / 1000);
-  const diffMin = Math.floor(diffSec / 60);
-  const diffHour = Math.floor(diffMin / 60);
-  const diffDay = Math.floor(diffHour / 24);
+  const diff = now - date;
+  const sec = Math.floor(diff / 1000);
+  const min = Math.floor(sec / 60);
+  const hour = Math.floor(min / 60);
+  const day = Math.floor(hour / 24);
 
-  if (diffDay === 0) {
-    if (diffHour > 0) return `${diffHour}h ago`;
-    if (diffMin > 0) return `${diffMin}m ago`;
-    return `Just now`;
-  } else if (diffDay === 1) {
-    return 'Yesterday';
-  } else if (diffDay < 7) {
-    return `${diffDay} days ago`;
-  } else if (diffDay < 30) {
-    const weeks = Math.floor(diffDay / 7);
-    return `${weeks} week${weeks > 1 ? 's' : ''} ago`;
-  } else {
-    const months = Math.floor(diffDay / 30);
-    return `${months} month${months > 1 ? 's' : ''} ago`;
-  }
+  if (day === 0)
+    return hour > 0 ? `${hour}h ago` : min > 0 ? `${min}m ago` : 'Just now';
+  if (day === 1) return 'Yesterday';
+  if (day < 7) return `${day} days ago`;
+  if (day < 30) return `${Math.floor(day / 7)} week(s) ago`;
+  return `${Math.floor(day / 30)} month(s) ago`;
 };
 
 const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
@@ -37,16 +29,16 @@ const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [loading, setLoading] = useState(true);
 
-  // Modified story loading with debounce
   useEffect(() => {
+    if (!user.is) return;
     const seen = new Set();
-    const loadedStories = [];
-    let timeout;
+    let temp = [];
+    let renderTimeout;
+    let forceRenderTimeout;
+    const ref = gun.get(dataPath);
 
-    const storyRef = gun.get(dataPath); // <-- use dataPath prop here
-
-    // Add throttling to Gun queries
     const handleStory = (story) => {
       if (
         !story ||
@@ -55,67 +47,55 @@ const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
         !story.id ||
         !story.mediaUrl ||
         seen.has(story.id)
-      ) {
+      )
         return;
-      }
-
       seen.add(story.id);
-      loadedStories.push(story);
+      temp.push(story);
 
-      // Debounce updates
-      clearTimeout(timeout);
-      timeout = setTimeout(() => {
-        const sorted = loadedStories.sort(
-          (a, b) => new Date(b.timestamp) - new Date(a.timestamp)
+      clearTimeout(renderTimeout);
+      renderTimeout = setTimeout(() => {
+        setStories(
+          temp.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
         );
-        setStories(sorted);
-      }, 500);
+        setLoading(false);
+      }, 1000);
     };
 
-    storyRef.map().once(handleStory);
+    forceRenderTimeout = setTimeout(() => {
+      setStories(
+        temp.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
+      );
+      setLoading(false);
+    }, 3000);
 
+    ref.map().on(handleStory);
     return () => {
-      clearTimeout(timeout);
-      storyRef.off();
+      ref.off();
+      clearTimeout(renderTimeout);
+      clearTimeout(forceRenderTimeout);
     };
-  }, [dataPath]);
+  }, [dataPath, user.is]);
 
-  // Modified upload handler with progress tracking
   const handleUploadStory = async (e) => {
-    const files = Array.from(e.target.files);
+    const files = Array.from(e.target.files || []);
     if (!files.length || isUploading) return;
 
     setIsUploading(true);
     setUploadProgress(0);
 
-    const uploadQueue = files.slice(0, 5); // Limit to 5 files
-    const total = uploadQueue.length;
-
+    const uploadQueue = files.slice(0, 5);
     try {
-      for (const [index, file] of uploadQueue.entries()) {
+      for (let index = 0; index < uploadQueue.length; index++) {
+        const file = uploadQueue[index];
         try {
-          // Update progress
-          setUploadProgress(Math.round((index / total) * 100));
-
-          // Add delay between uploads
-          if (index > 0) {
-            await new Promise((resolve) => setTimeout(resolve, 2000));
-          }
-
-          // Validate file
+          setUploadProgress(Math.round((index / uploadQueue.length) * 100));
           validateFileForPinata(file);
-
-          // Upload to Pinata
           const mediaUrl = await uploadImageToPinata(file);
-
-          if (!mediaUrl) {
-            throw new Error('Upload failed');
-          }
+          if (!mediaUrl) throw new Error('No media URL returned');
 
           const storyId = `${Date.now()}-${Math.random()}`;
           const mediaType = file.type.startsWith('video') ? 'video' : 'image';
 
-          // Store in Gun
           await new Promise((resolve, reject) => {
             gun
               .get(dataPath)
@@ -137,13 +117,10 @@ const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
           });
 
           toast.success(`Uploaded ${file.name}`);
-        } catch (error) {
-          console.error(`Error uploading ${file.name}:`, error);
-          toast.error(`Failed to upload ${file.name}: ${error.message}`);
+        } catch (err) {
+          toast.error(`Failed to upload ${file.name}: ${err.message}`);
+          console.error(err);
         }
-
-        // Update final progress
-        setUploadProgress(Math.round(((index + 1) / total) * 100));
       }
     } finally {
       setIsUploading(false);
@@ -159,6 +136,7 @@ const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
       stories[currentIndex > 0 ? currentIndex - 1 : stories.length - 1]
     );
   };
+
   const handleNextStory = (e) => {
     e.stopPropagation();
     setCurrentIndex((prev) => (prev < stories.length - 1 ? prev + 1 : 0));
@@ -180,39 +158,22 @@ const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
   useEffect(() => {
     const handleKeyPress = (e) => {
       if (!currentStory) return;
-
-      if (e.key === 'ArrowLeft') {
-        handlePrevStory(e);
-      } else if (e.key === 'ArrowRight') {
-        handleNextStory(e);
-      } else if (e.key === 'Escape') {
-        closeStory();
-      }
+      if (e.key === 'ArrowLeft') handlePrevStory(e);
+      else if (e.key === 'ArrowRight') handleNextStory(e);
+      else if (e.key === 'Escape') setCurrentStory(null);
     };
-
     window.addEventListener('keydown', handleKeyPress);
     return () => window.removeEventListener('keydown', handleKeyPress);
   }, [currentStory, currentIndex]);
-
-  const openStory = (story) => {
-    const index = stories.findIndex((s) => s.id === story.id);
-    setCurrentIndex(index);
-    setCurrentStory(story);
-  };
-  const closeStory = () => setCurrentStory(null);
 
   return (
     <div className="flex flex-col gap-2 left-0">
       <div className="flex gap-4 overflow-x-auto p-2">
         {isAdmin && (
           <div
-            className={`w-20 h-20 rounded-full flex items-center justify-center 
-                         ${
-                           isUploading
-                             ? 'opacity-50 cursor-not-allowed'
-                             : 'hover:scale-110'
-                         } 
-                         bg-blue border-2 border-blue-500 transition-all`}
+            className={`w-20 h-20 rounded-full flex items-center justify-center ${
+              isUploading ? 'opacity-50 cursor-not-allowed' : 'hover:scale-110'
+            } bg-blue border-2 border-blue-500 transition-all`}
           >
             <label
               htmlFor="upload-story"
@@ -236,51 +197,59 @@ const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
           </div>
         )}
 
-        {stories.map((story) => (
-          <div key={story.id} className="flex flex-col items-center">
-            <div
-              className="w-20 h-20 rounded-full flex items-center justify-center bg-gray-200 border-2 border-gray-300 relative hover:scale-110 hover:shadow-lg transition-transform"
-              onClick={() => openStory(story)}
-            >
-              {story.mediaType === 'video' ? (
-                <video
-                  src={story.mediaUrl}
-                  className="w-full h-full object-cover rounded-full"
-                  muted
-                />
-              ) : (
-                <img
-                  src={story.mediaUrl}
-                  alt="Story"
-                  className="w-full h-full object-cover rounded-full"
-                />
-              )}
-              {isAdmin && (
-                <button
-                  className="absolute -top-3 -right-3 text-red-500 bg-white rounded-full w-6 h-6 flex items-center justify-center font-bold text-xl shadow hover:bg-red-100 transition"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleDeleteStory(story.id);
-                  }}
-                  title="Delete story"
-                >
-                  &times;
-                </button>
-              )}
-            </div>
-            <p className="text-[10px] text-gray-600 mt-1">
-              {formatTimeAgo(story.timestamp)}
-            </p>
+        {loading && (
+          <div className="text-sm text-gray-400 animate-pulse">
+            Loading stories...
           </div>
-        ))}
+        )}
+
+        {!loading &&
+          stories.map((story) => (
+            <div key={story.id} className="flex flex-col items-center">
+              <div
+                className="w-20 h-20 rounded-full flex items-center justify-center bg-gray-200 border-2 border-gray-300 relative hover:scale-110 hover:shadow-lg transition-transform"
+                onClick={() => {
+                  setCurrentIndex(stories.findIndex((s) => s.id === story.id));
+                  setCurrentStory(story);
+                }}
+              >
+                {story.mediaType === 'video' ? (
+                  <video
+                    src={story.mediaUrl}
+                    className="w-full h-full object-cover rounded-full"
+                    muted
+                  />
+                ) : (
+                  <img
+                    src={story.mediaUrl}
+                    alt="Story"
+                    className="w-full h-full object-cover rounded-full"
+                  />
+                )}
+                {isAdmin && (
+                  <button
+                    className="absolute -top-3 -right-3 text-red-500 bg-white rounded-full w-6 h-6 flex items-center justify-center font-bold text-xl shadow hover:bg-red-100 transition"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleDeleteStory(story.id);
+                    }}
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+              <p className="text-[10px] text-gray-600 mt-1">
+                {formatTimeAgo(story.timestamp)}
+              </p>
+            </div>
+          ))}
       </div>
 
       {currentStory && (
         <div
           className="fixed top-0 left-0 w-full h-full bg-black bg-opacity-80 flex items-center justify-between z-50"
-          onClick={closeStory}
+          onClick={() => setCurrentStory(null)}
         >
-          {/* Left Arrow */}
           <button
             className="absolute left-4 top-1/2 -translate-y-1/2 text-black hover:text-gray-300 z-10 p-4"
             onClick={handlePrevStory}
@@ -301,24 +270,19 @@ const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
             </svg>
           </button>
 
-          {/* Story Content */}
           <div
             className="relative mx-auto bg-white p-4 rounded-lg w-full max-w-3xl h-full max-h-[90vh] flex flex-col items-center justify-center"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               className="absolute top-2 right-2 text-gray-600 text-2xl hover:text-red-500 z-10"
-              onClick={closeStory}
+              onClick={() => setCurrentStory(null)}
             >
               &times;
             </button>
-
-            {/* Story Counter */}
             <div className="absolute top-4 left-4 text-gray-600 text-sm">
               {currentIndex + 1} / {stories.length}
             </div>
-
-            {/* Media Container */}
             <div className="w-full h-full flex items-center justify-center overflow-hidden">
               {currentStory.mediaType === 'video' ? (
                 <video
@@ -335,14 +299,11 @@ const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
                 />
               )}
             </div>
-
-            {/* Story Info */}
             <div className="absolute bottom-4 left-4 text-gray-600 text-sm">
               {formatTimeAgo(currentStory.timestamp)}
             </div>
           </div>
 
-          {/* Right Arrow */}
           <button
             className="absolute right-4 top-1/2 -translate-y-1/2 text-black hover:text-gray-300 z-10 p-4"
             onClick={handleNextStory}
@@ -367,4 +328,5 @@ const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
     </div>
   );
 };
+
 export default Stories;

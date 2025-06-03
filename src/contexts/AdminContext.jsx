@@ -34,7 +34,7 @@ const AdminProvider = ({ children }) => {
 
     // Check admin status whenever user changes
     const checkAdminStatus = () => {
-      user.get('alias').once((alias) => {
+      user.get('alias').on((alias) => {
         if (!isMounted) return;
 
         if (alias) {
