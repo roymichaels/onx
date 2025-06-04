@@ -10,6 +10,7 @@ import AdminProvider from './contexts/AdminContext';
 import AdminDashboard from './components/admin/AdminDashboard';
 import AdminPostList from './components/admin/AdminPostList';
 import PostEditModal from './components/PostEditModal';
+import ContactWidget from './components/ContactWidget';
 
 export const UserContext = createContext({});
 
@@ -74,6 +75,8 @@ const App = () => {
       {userAuth ? (
         <AdminProvider>
           <Navbar />
+          <ContactWidget />
+
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/admin" element={<AdminDashboard />} />
