@@ -28,7 +28,6 @@ const PostPostCard = () => {
   const [editpostData, setEditpostData] = useState(null);
   const [isPricingOpen, setIsPricingOpen] = useState(false);
   const [pricing, setPricing] = useState([]);
-  const [categories, setCategories] = useState([{ key: 'all', name: 'All' }]);
 
   const handleDelete = async () => {
     if (!user.is?.pub) return alert('Not authenticated');
@@ -51,39 +50,39 @@ const PostPostCard = () => {
   };
 
   useEffect(() => {
-    const postRef = gun.get(`post/${id}`);
-    postRef.once((meta) => {
-      console.log('Fetched post:', meta);
+    const fetchPost = async () => {
+      await user.recall({ sessionStorage: true });
 
-      if (!meta || typeof meta !== 'object') {
-        console.warn('Post not found or malformed:', meta);
-        return;
-      }
+      gun.get(`post/${id}`).once((meta) => {
+        if (!meta || typeof meta !== 'object') {
+          console.warn('Post not found or malformed:', meta);
+          return;
+        }
 
-      const banner = Array.isArray(meta.banner)
-        ? meta.banner
-        : [
-            {
-              url:
-                typeof meta.banner === 'string'
-                  ? meta.banner
-                  : meta.banner?.url || '',
-              type: meta.banner?.endsWith('.mp4') ? 'video' : 'image',
-            },
-          ];
+        const banner = Array.isArray(meta.banner)
+          ? meta.banner
+          : [
+              {
+                url:
+                  typeof meta.banner === 'string'
+                    ? meta.banner
+                    : meta.banner?.url || '',
+                type: meta.banner?.endsWith('.mp4') ? 'video' : 'image',
+              },
+            ];
 
-      setpostData({
-        ...meta,
-        banner,
-        title: meta.title || '',
-        des: meta.des || '',
-        caption: meta.caption || '',
-        category: meta.category || '',
-        authorUsername: meta.authorUsername || 'הקונגרס הציוני',
-        createdAt: meta.createdAt || new Date().toISOString(),
-      });
+        setpostData({
+          ...meta,
+          banner,
+          title: meta.title || '',
+          des: meta.des || '',
+          caption: meta.caption || '',
+          category: meta.category || '',
+          authorUsername: meta.authorUsername || 'הקונגרס הציוני',
+          createdAt: meta.createdAt || new Date().toISOString(),
+        });
 
-      if (meta.category) {
+        // Load pricing
         gun
           .get(`pricing/${meta.category}`)
           .map()
@@ -96,8 +95,10 @@ const PostPostCard = () => {
               });
             }
           });
-      }
-    });
+      });
+    };
+
+    fetchPost();
   }, [id]);
 
   if (!postData)
