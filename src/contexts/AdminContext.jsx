@@ -80,6 +80,17 @@ const AdminProvider = ({ children }) => {
     };
   }, []);
 
+  // Persist admin state to sessionStorage whenever it changes
+  useEffect(() => {
+    sessionStorage.setItem('isAdmin', isAdmin);
+    sessionStorage.setItem('isStoreUser', isStorePostlistUser);
+    if (adminUsername) {
+      sessionStorage.setItem('adminUsername', adminUsername);
+    } else {
+      sessionStorage.removeItem('adminUsername');
+    }
+  }, [isAdmin, isStorePostlistUser, adminUsername]);
+
   // Enhanced logout function
   const logoutAdmin = () => {
     // Clear admin states
