@@ -53,6 +53,8 @@ export const removeFromSession = (key) => {
   // Also clear any admin-related data
   sessionStorage.removeItem('isAdmin');
   localStorage.removeItem('isAdmin');
+  sessionStorage.removeItem('adminUsername');
+  localStorage.removeItem('adminUsername');
 };
 
 // Add new function to handle session persistence

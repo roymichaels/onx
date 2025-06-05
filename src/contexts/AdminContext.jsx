@@ -4,10 +4,16 @@ import { user } from '../common/gun';
 export const AdminContext = createContext();
 
 const AdminProvider = ({ children }) => {
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [isStorePostlistUser, setIsStorePostlistUser] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(
+    () => sessionStorage.getItem('isAdmin') === 'true'
+  );
+  const [isStorePostlistUser, setIsStorePostlistUser] = useState(
+    () => sessionStorage.getItem('isStoreUser') === 'true'
+  );
   const [adminChecked, setAdminChecked] = useState(false);
-  const [adminUsername, setAdminUsername] = useState('');
+  const [adminUsername, setAdminUsername] = useState(
+    () => sessionStorage.getItem('adminUsername') || ''
+  );
 
   // Constants for admin validation
   const ADMIN_USERNAMES = (import.meta.env.VITE_ADMIN_USERNAMES || 'admin')
@@ -52,6 +58,7 @@ const AdminProvider = ({ children }) => {
           // Save admin status to prevent flashing
           sessionStorage.setItem('isAdmin', isAdminUser);
           sessionStorage.setItem('isStoreUser', isStoreUser);
+          sessionStorage.setItem('adminUsername', alias);
         } else {
           // Clear admin status if no user
           setIsAdmin(false);
@@ -59,6 +66,7 @@ const AdminProvider = ({ children }) => {
           setAdminUsername('');
           sessionStorage.removeItem('isAdmin');
           sessionStorage.removeItem('isStoreUser');
+          sessionStorage.removeItem('adminUsername');
         }
         setAdminChecked(true);
       });
