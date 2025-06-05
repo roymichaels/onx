@@ -8,7 +8,7 @@ import 'gun/lib/webrtc';
 
 export const gun = Gun({
   peers: [
-    'https://localhost:8765/gun',
+    'http://localhost:8765/gun',
     'https://gun-manhattan.herokuapp.com/gun',
   ],
   radisk: true,
