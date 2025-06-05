@@ -30,6 +30,7 @@ const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     const seen = new Set();
