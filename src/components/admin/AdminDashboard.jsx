@@ -3,6 +3,7 @@ import { AdminContext } from '../../contexts/AdminContext';
 import { useNavigate } from 'react-router-dom';
 import { gun } from '../../common/gun';
 import UsersPanel from './UsersPanel';
+import { fetchAllUsers } from '../../utils/fetchAllUsers';
 // import PostsPanel from './PostsPanel';
 // import AnalyticsPanel from './AnalyticsPanel';
 // import SystemPanel from './SystemPanel';
@@ -20,10 +21,14 @@ const AdminDashboard = () => {
   // In AdminDashboard.jsx
   useEffect(() => {
     if (!isAdmin) return;
-
     console.log('Loading admin dashboard data...');
-    Promise.all([loadUsers(), loadPosts(), loadSystemStats()])
-      .then(() => {
+    Promise.all([
+      fetchAllUsers(),
+      loadPosts(),
+      loadSystemStats(),
+    ])
+      .then(([usersList]) => {
+        setUsers(usersList);
         console.log('Admin dashboard data loaded');
         setLoading(false);
       })
@@ -32,107 +37,6 @@ const AdminDashboard = () => {
         setLoading(false);
       });
   }, [isAdmin]);
-  const loadUsers = () => {
-    return new Promise((resolve) => {
-      const usersList = [];
-      const processedPubs = new Set();
-
-      const fetchUserData = async (userPub) => {
-        if (!userPub || processedPubs.has(userPub)) return;
-        processedPubs.add(userPub);
-
-        const user = {
-          pub: userPub,
-          username: '—',
-          createdAt: '—',
-          createdAtRaw: 0,
-          role: 'user',
-          profile_img: '',
-          banned: false,
-          isActive: false,
-          lastActive: 'Never',
-        };
-
-        try {
-          // Fetch all user data concurrently
-          const [
-            userData,
-            alias,
-            role,
-            profileImg,
-            banned,
-            createdAt,
-            lastActive,
-          ] = await Promise.all([
-            new Promise((r) => gun.user(userPub).on(r)),
-            new Promise((r) => gun.user(userPub).get('alias').on(r)),
-            new Promise((r) => gun.user(userPub).get('role').on(r)),
-            new Promise((r) => gun.user(userPub).get('profile_img').on(r)),
-            new Promise((r) => gun.user(userPub).get('banned').on(r)),
-            new Promise((r) => gun.user(userPub).get('createdAt').on(r)),
-            new Promise((r) => gun.user(userPub).get('lastActive').on(r)),
-          ]);
-
-          if (!userData) return;
-
-          // Update user object with fetched data
-          if (alias) user.username = alias;
-          if (role) user.role = role;
-          if (profileImg) user.profile_img = profileImg;
-          if (banned !== undefined) user.banned = !!banned;
-          if (createdAt) {
-            user.createdAt = new Date(createdAt).toLocaleDateString();
-            user.createdAtRaw = createdAt;
-          }
-          if (lastActive) {
-            user.lastActive = new Date(lastActive).toLocaleDateString();
-            user.isActive = Date.now() - lastActive < 7 * 24 * 60 * 60 * 1000;
-          }
-
-          usersList.push(user);
-          setUsers([...usersList]);
-          console.log(`Loaded user: ${alias || userPub}`);
-        } catch (err) {
-          console.error(`Error loading user ${userPub}:`, err);
-        }
-      };
-      // Method 1: Get users from users index
-      gun
-        .get('users')
-        .map()
-        .on((data, userPub) => {
-          fetchUserData(userPub);
-        });
-
-      // Method 2: Get users from graph
-      const graph = gun.back(-1)._.graph;
-      if (graph) {
-        Object.keys(graph)
-          .filter((key) => key.startsWith('~') && !key.includes('@'))
-          .forEach((key) => {
-            const userPub = key.slice(1);
-            fetchUserData(userPub);
-          });
-      }
-
-      // Method 3: Try to get users from aliases index
-      gun
-        .get('~@')
-        .map()
-        .on((data, alias) => {
-          if (data && data['#']) {
-            const userPub = data['#'].slice(1).split('/')[0];
-            fetchUserData(userPub);
-          }
-        });
-      // Ensure we resolve with the latest user list
-      setTimeout(() => {
-        console.log(`Found ${usersList.length} total users`);
-        resolve(usersList);
-      }, 2000);
-    });
-  };
-  // Also check graph for any users that might not be in the index
 
   const loadPosts = () => {
     return new Promise((resolve) => {
@@ -270,7 +174,7 @@ const AdminDashboard = () => {
 
   const handleLogout = () => {
     logoutAdmin();
-    useNavigate('/');
+    navigate('/');
   };
 
   // Calculate dashboard stats
