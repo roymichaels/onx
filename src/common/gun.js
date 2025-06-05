@@ -7,7 +7,10 @@ import 'gun/lib/rindexed'; // IndexedDB support
 import 'gun/lib/webrtc';
 
 export const gun = Gun({
-  peers: ['https://localhost/gun', 'https://gun-manhattan.herokuapp.com/gun'],
+  peers: [
+    'https://localhost:8765/gun',
+    'https://gun-manhattan.herokuapp.com/gun',
+  ],
   radisk: true,
   localStorage: false,
 });
