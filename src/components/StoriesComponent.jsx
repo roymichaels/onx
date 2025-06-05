@@ -1,7 +1,7 @@
 import { useState, useEffect, useContext } from 'react';
 import { get, set } from 'idb-keyval';
 import { UserContext } from '../App';
-import { gun, fetchStoriesForPost } from '../common/gun';
+import { gun } from '../common/gun';
 import { uploadImageToPinata, validateFileForPinata } from '../common/pinata';
 import { toast } from 'react-hot-toast';
 
