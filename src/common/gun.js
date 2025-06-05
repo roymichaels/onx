@@ -1,45 +1,53 @@
 import Gun from 'gun/gun';
-import SEA from 'gun/sea.js';
+import SEA from 'gun/sea';
 import 'gun/lib/radix';
 import 'gun/lib/radisk';
 import 'gun/lib/store';
-import 'gun/lib/rindexed';
+import 'gun/lib/rindexed'; // IndexedDB support
 import 'gun/lib/webrtc';
 
 export const gun = Gun({
-  peers: ['https://gun-manhattan.herokuapp.com/gun'],
+  peers: [
+    'http://localhost:8765/gun',
+    'https://gun-manhattan.herokuapp.com/gun',
+  ],
+  radisk: true,
   localStorage: false,
 });
 
-export const user = gun.user().recall({ sessionStorage: true });
-export { SEA };
-window.Gun = gun;
-window.gun = gun;
+const user = gun.user().recall({ sessionStorage: true });
 
-// ✅ Map alias to pub (safe version)
+export { user, SEA };
+
+window.gun = gun;
+window.Gun = gun;
+
+// 🧠 In-memory cache
+const postCache = new Map();
+const userCache = new Map();
+
+// ✅ Map alias to pub
 export const mapAliasToPub = (alias, pub) => {
   if (!alias || !pub) return;
   gun.get(`~@${alias}`).put(`~${pub}`);
 };
 
-// ✅ Add/Remove Category
+// ✅ Add/Remove categories
 export const addCategoryToUser = (pub, category) => {
   const clean = (category || '').trim().toLowerCase();
   if (!clean) return;
-  gun.get(`user/${pub}/categories`).get(clean).put(true);
+  gun.get(`categories`).get(clean).put(true);
 };
 
 export const removeCategoryFromUser = (pub, category) => {
   const clean = (category || '').trim().toLowerCase();
-  if (!clean || !pub) return;
-  const ref = gun.get(`user/${pub}/categories`).get(clean);
+  const ref = gun.get(`categories`).get(clean);
   ref.put(false);
   setTimeout(() => ref.put(null), 500);
 };
 
-// ✅ Fetch user categories
 export const fetchUserCategories = (pub, callback) => {
-  const ref = gun.get(`user/${pub}/categories`);
+  const ref = gun.get(`categories`);
   const categories = new Set();
   ref.map().on((val, key) => {
     if (val === true) categories.add(key);
@@ -47,16 +55,15 @@ export const fetchUserCategories = (pub, callback) => {
   setTimeout(() => callback(Array.from(categories)), 300);
 };
 
-// ✅ Fetch single post
+// ✅ Post Fetch with Smart Cache
 export const fetchPost = async (id, setPostData) => {
-  const postRef = gun.get(`post/${id}`);
-  postRef.on((meta) => {
-    if (!meta || typeof meta !== 'object') return;
+  if (postCache.has(id)) {
+    setPostData(postCache.get(id));
+    return;
+  }
 
-    const currentUser = user.is;
-    const isVerified = currentUser?.verified || false;
-    const canViewPost = !meta.isUserVerified || isVerified;
-    if (!canViewPost) return;
+  gun.get(`post/${id}`).once((meta) => {
+    if (!meta || typeof meta !== 'object') return;
 
     const banner = [
       {
@@ -65,90 +72,45 @@ export const fetchPost = async (id, setPostData) => {
       },
     ];
 
-    setPostData({
+    const fullPost = {
       ...meta,
       banner,
       authorUsername: meta.authorUsername || 'הקונגרס הציוני',
       isUserVerified: meta.isUserVerified || false,
-    });
+    };
+
+    postCache.set(id, fullPost);
+    setPostData(fullPost);
   });
 };
 
-// ✅ View access
+// ✅ Permission Check
 export const canUserViewContent = (content) => {
   const currentUser = user.is;
   return !content.isUserVerified || currentUser?.verified;
 };
 
-// ✅ All user categories
-export const fetchAllUserCategories = async (callback) => {
-  const categories = new Set();
-  gun
-    .get('user')
-    .map()
-    .on((_, pub) => {
-      if (!pub) return;
-      gun
-        .get(`user/${pub}/categories`)
-        .map()
-        .on((val, key) => {
-          if (val && typeof key === 'string') {
-            categories.add(key.trim().toLowerCase());
-          }
-        });
-    });
-  setTimeout(() => callback(Array.from(categories)), 500);
-};
-
-// ✅ Posts by category
-export const fetchPostsByCategory = (categoryKey, callback) => {
-  const normalized = (categoryKey || '').trim().toLowerCase();
-  const currentUser = user.is;
-  const isVerified = currentUser?.verified || false;
-
-  gun
-    .get('post')
-    .map()
-    .on((post) => {
-      if (!post || !post.post_id) return;
-      const cat = (post.category || '').trim().toLowerCase();
-      if (cat !== normalized) return;
-      if (post.isUserVerified && !isVerified) return;
-
-      const fullPost = {
-        ...post,
-        banner: [
-          {
-            url: post.banner,
-            type: post.banner?.endsWith('.mp4') ? 'video' : 'image',
-          },
-        ],
-        authorUsername: post.authorUsername || 'הקונגרס הציוני',
-      };
-
-      callback(fullPost);
-    });
-};
-
-// ✅ Posts by user alias
+// ✅ Fetch Posts by User (Scoped)
 export const fetchPostsByUser = (alias, callback) => {
   gun.get(`~@${alias}`).once((node) => {
     const pubKey = Object.keys(node).find((k) => k.startsWith('~'));
     if (!pubKey) return;
-    const cleanPub = pubKey.slice(1);
 
+    const cleanPub = pubKey.slice(1);
     gun
       .get(`user/${cleanPub}/posts`)
       .map()
-      .on(async (data) => {
+      .on((data) => {
         if (!data?.post_id) return;
-        const postRef = gun.get(`post/${data.post_id}`);
-        postRef.on((postData) => {
+
+        const postId = data.post_id;
+
+        gun.get(`post/${postId}`).once((postData) => {
           if (!postData || !postData.post_id) return;
 
           const fullPost = {
             ...postData,
-            post_id: data.post_id,
+            post_id: postId,
             banner: [
               {
                 url: postData.banner,
@@ -167,4 +129,12 @@ export const fetchPostsByUser = (alias, callback) => {
         });
       });
   });
+};
+
+// ✅ Clear Smart Cache for updates
+export const clearGunCache = () => {
+  postCache.clear();
+  userCache.clear();
+  sessionStorage.clear();
+  localStorage.clear();
 };

@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "start": "npm run build && node gun-server.js",
+    "serve": "node gun-server.js",
     "lint": "eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview"
   },
@@ -14,12 +16,14 @@
     "@editorjs/header": "^2.8.8",
     "@editorjs/inline-code": "^1.4.0",
     "@flaticon/flaticon-uicons": "^2.2.0",
+    "@gun-vue/relay": "^0.6.1",
     "@headlessui/react": "^2.2.4",
     "axios": "^1.4.0",
     "dompurify": "^3.2.6",
     "firebase": "^10.1.0",
     "framer-motion": "^10.18.0",
     "gun": "^0.2020.1240",
+    "idb-keyval": "^6.2.2",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-hot-toast": "^2.4.1",

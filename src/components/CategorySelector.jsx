@@ -16,15 +16,20 @@ const CategorySelector = ({
 
   useEffect(() => {
     const ref = gun.get('categories');
-    const map = {};
-    ref.map().on((data, key) => {
-      if (!data) {
-        setCategoryList((prev) => prev.filter((cat) => cat.key !== key));
-        return;
-      }
-      map[key] = { ...data, key };
-      setCategoryList(Object.values(map));
+    const collected = {};
+
+    const listener = ref.map().once((cat, key) => {
+      if (!cat || !cat.name || !key) return;
+
+      collected[key] = { ...cat, key };
+
+      const unique = Object.values(collected).filter(
+        (v, i, a) => a.findIndex((t) => t.key === v.key) === i
+      );
+
+      setCategoryList(unique);
     });
+
     return () => ref.off();
   }, []);
 

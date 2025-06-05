@@ -1,36 +1,18 @@
-// ✅ FIXED USER AUTH FORM (Login / Signup)
-// Includes:
-// - Alias existence check
-// - Re-authentication validation
-// - Enforced pub-key mapping
-// - Gun session fixes
-
-import { useContext, useRef, useEffect } from 'react';
+import { useContext, useRef } from 'react';
 import { useNavigate, Link, Navigate } from 'react-router-dom';
 import { Toaster, toast } from 'react-hot-toast';
-import { storeInSession, lookInSessions } from '../common/session';
+import { storeInSession } from '../common/session';
 import { UserContext } from '../App';
-import { gun, user } from '../common/gun';
+import { gun, user, SEA } from '../common/gun';
 import AnimationWrapper from '../common/page-animation';
 import InputBox from '../components/input.component';
 
-const profile_imgs_collections_list = [
-  'adventurer',
-  'avataaars',
-  'bottts',
-  'micah',
-];
-const profile_imgs_name_list = ['Alex', 'Jamie', 'Taylor', 'Jordan', 'Casey'];
-
 const generateProfileImageURL = () => {
+  const collections = ['adventurer', 'avataaars', 'bottts', 'micah'];
+  const names = ['Alex', 'Jamie', 'Taylor', 'Jordan', 'Casey'];
   const collection =
-    profile_imgs_collections_list[
-      Math.floor(Math.random() * profile_imgs_collections_list.length)
-    ];
-  const seed =
-    profile_imgs_name_list[
-      Math.floor(Math.random() * profile_imgs_name_list.length)
-    ];
+    collections[Math.floor(Math.random() * collections.length)];
+  const seed = names[Math.floor(Math.random() * names.length)];
   return `https://api.dicebear.com/6.x/${collection}/svg?seed=${seed}`;
 };
 
@@ -38,26 +20,23 @@ const UserAuthForm = ({ type }) => {
   const formRef = useRef();
   const navigate = useNavigate();
   const { userAuth, setUserAuth } = useContext(UserContext);
-  const access_token = userAuth?.access_token;
-
-  useEffect(() => {
-    sessionStorage.clear();
-    localStorage.clear();
-    indexedDB.deleteDatabase('radata');
-  }, []);
 
   const checkAliasExists = async (alias) => {
     return new Promise((resolve) => {
-      gun.get(`~@${alias}`).once((data) => {
-        resolve(!!data);
-      });
+      gun
+        .get('~@' + alias)
+        .get(alias)
+        .once((data) => {
+          const exists = typeof data === 'string' && data.startsWith('~');
+          resolve(exists);
+        });
     });
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const form = formRef?.current;
-    if (!form) return toast.error('Form not ready.');
+    const form = formRef.current;
+    if (!form) return toast.error('Form error');
 
     const formData = new FormData(form);
     const rawUsername = formData.get('username');
@@ -77,58 +56,71 @@ const UserAuthForm = ({ type }) => {
       user.create(username, password, (ack) => {
         if (ack.err) return toast.error('Signup error: ' + ack.err);
 
-        user.auth(username, password, (authAck) => {
+        user.auth(username, password, async (authAck) => {
           if (authAck.err) return toast.error('Auth failed after signup');
 
+          const pub = user.is?.pub;
+          if (!pub) return toast.error('Signup failed: pub missing');
+
           const profile_img = generateProfileImageURL();
-          const pub = user.is.pub;
 
-          gun.get(`~@${username}`).put(pub); // 🔒 Manual alias → pub mapping
-
+          gun
+            .get('~@' + username)
+            .get(username)
+            .put('~' + pub);
           user.get('alias').put(username);
           user.get('profile_img').put(profile_img);
-
-          const profile = {
+          user.get('profile').put({
             username,
-            access_token: pub,
             profile_img,
-          };
+            createdAt: new Date().toISOString(),
+          });
 
+          const profile = { username, access_token: pub, profile_img };
           storeInSession('user', profile);
           setUserAuth(profile);
-
           toast.success('Signup complete');
           navigate('/');
         });
       });
     } else {
-      // --- SIGN IN ---
-      gun.get(`~@${username}`).once((pubKey) => {
-        if (!pubKey) return toast.error('No user found with that username');
+      // Sign-in logic
+      gun
+        .get('~@' + username)
+        .get(username)
+        .once((pub) => {
+          if (!pub || !pub.startsWith('~')) {
+            return toast.error('User not found');
+          }
 
-        user.auth(username, password, (ack) => {
-          if (ack.err) return toast.error('Invalid credentials');
+          user.auth(username, password, (ack) => {
+            if (ack.err) {
+              console.error('Auth failed:', ack.err);
+              return toast.error('Invalid credentials');
+            }
 
-          const pub = user.is.pub;
-          user.get('profile_img').once((profile_img) => {
-            const profile = {
-              username,
-              access_token: pub,
-              profile_img: profile_img || '',
-            };
+            const loggedInPub = user.is?.pub;
+            if (loggedInPub !== pub.slice(1)) {
+              return toast.error('Mismatch in public key');
+            }
 
-            storeInSession('user', profile);
-            setUserAuth(profile);
-
-            toast.success('Logged in');
-            navigate('/');
+            user.get('profile_img').once((profile_img) => {
+              const profile = {
+                username,
+                access_token: loggedInPub,
+                profile_img: profile_img || '',
+              };
+              storeInSession('user', profile);
+              setUserAuth(profile);
+              toast.success('Logged in');
+              navigate('/');
+            });
           });
         });
-      });
     }
   };
 
-  return access_token ? (
+  return userAuth?.access_token ? (
     <Navigate to="/" />
   ) : (
     <AnimationWrapper keyValue={type}>
@@ -162,27 +154,29 @@ const UserAuthForm = ({ type }) => {
             {type.replace('-', ' ')}
           </button>
 
-          {type === 'sign-in' ? (
-            <p className="mt-6 text-dark-grey text-xl text-center">
-              אין לך משתמש?
-              <Link
-                to="/signup"
-                className="mr-2 underline text-black text-xl ml-1"
-              >
-                הצטרף אלינו היום
-              </Link>
-            </p>
-          ) : (
-            <p className="mt-6 text-dark-grey text-xl text-center">
-              כבר נרשמת?
-              <Link
-                to="/signin"
-                className="underline mr-2 text-black text-xl ml-1"
-              >
-                לחץ להתחברות
-              </Link>
-            </p>
-          )}
+          <p className="mt-6 text-dark-grey text-xl text-center">
+            {type === 'sign-in' ? (
+              <>
+                אין לך משתמש?
+                <Link
+                  to="/signup"
+                  className="mr-2 underline text-black text-xl ml-1"
+                >
+                  הצטרף אלינו היום
+                </Link>
+              </>
+            ) : (
+              <>
+                כבר נרשמת?
+                <Link
+                  to="/signin"
+                  className="underline mr-2 text-black text-xl ml-1"
+                >
+                  לחץ להתחברות
+                </Link>
+              </>
+            )}
+          </p>
         </form>
       </section>
     </AnimationWrapper>

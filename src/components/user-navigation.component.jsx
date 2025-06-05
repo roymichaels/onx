@@ -24,9 +24,6 @@ const UserNavigationPanel = () => {
       sessionStorage.clear();
       localStorage.clear();
 
-      // 3. Wipe IndexedDB clean
-      indexedDB.deleteDatabase('radata');
-
       // 4. Navigate to login directly (without reload conflicts)
       navigate('/signin?t=' + Date.now(), { replace: true });
     } catch (error) {

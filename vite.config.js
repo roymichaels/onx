@@ -13,7 +13,9 @@ const moduleExclude = (match) => ({
 
 export default defineConfig({
   plugins: [react(), moduleExclude('text-encoding')],
-  optimizeDeps: {
+  build: {
+    outDir: 'dist',
+    optimizeDeps: {},
     include: [
       'gun',
       'gun/gun',

@@ -5,6 +5,7 @@ import { uploadImageToPinata } from '../common/pinata';
 import CategorySelector from './CategorySelector';
 import { nanoid } from 'nanoid';
 import { useNavigate } from 'react-router-dom';
+import Stories from './StoriesComponent';
 
 const PostEditModal = ({ post = {}, onClose, onSave }) => {
   const navigate = useNavigate();
@@ -16,7 +17,7 @@ const PostEditModal = ({ post = {}, onClose, onSave }) => {
     title: post?.title || '',
     caption: post?.caption || '',
     category: post?.category || '',
-    strainType: post?.strainType || '', // Add strain type
+    strainType: post?.strainType || '',
     banner: Array.isArray(post?.banner)
       ? post.banner[0]?.url
       : post?.banner || '',
@@ -32,23 +33,23 @@ const PostEditModal = ({ post = {}, onClose, onSave }) => {
 
   useEffect(() => {
     const loadCategories = () => {
+      const seen = new Set();
       gun
         .get('categories')
         .map()
-        .on((cat) => {
-          if (cat?.key && !categories.find((c) => c.key === cat.key)) {
+        .on((cat, id) => {
+          if (cat?.key && !seen.has(cat.key)) {
+            seen.add(cat.key);
             setCategories((prev) => [...prev, cat]);
           }
         });
     };
-
     loadCategories();
   }, []);
 
   const updateProgress = (value) => {
     return new Promise((resolve) => {
       setProgress(value);
-      // Use double RAF for reliable UI updates
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           setTimeout(resolve, 100);
@@ -56,6 +57,7 @@ const PostEditModal = ({ post = {}, onClose, onSave }) => {
       });
     });
   };
+
   const handleBannerUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -76,10 +78,7 @@ const PostEditModal = ({ post = {}, onClose, onSave }) => {
   };
 
   const handleStrainTypeChange = (e) => {
-    setFormData((prev) => ({
-      ...prev,
-      strainType: e.target.value,
-    }));
+    setFormData((prev) => ({ ...prev, strainType: e.target.value }));
   };
 
   const handlePublish = async () => {
@@ -89,7 +88,6 @@ const PostEditModal = ({ post = {}, onClose, onSave }) => {
     setUploadStatus('Starting...');
 
     try {
-      // Validation checks
       if (!user.is) throw new Error('Please sign in first');
       if (!formData.title.trim()) throw new Error('Title is required');
       if (!formData.caption.trim()) throw new Error('Content is required');
@@ -98,7 +96,6 @@ const PostEditModal = ({ post = {}, onClose, onSave }) => {
 
       await updateProgress(25);
 
-      // Prepare post data
       const postID = isEditing ? post.post_id : nanoid();
       const postRef = gun.get(`post/${postID}`);
 
@@ -109,22 +106,28 @@ const PostEditModal = ({ post = {}, onClose, onSave }) => {
         caption: formData.caption.trim(),
         banner: formData.banner,
         category: formData.category,
-        strainType: formData.strainType, // Add strain type
-        authorPub: '@TheCongress', // Hardcoded congress user
-        authorUsername: 'הקונגרס הציוני', // Add display name
+        strainType: formData.strainType,
+        authorPub: '@TheCongress',
+        authorUsername: 'הקונגרס הציוני',
         createdAt: isEditing ? post.createdAt : new Date().toISOString(),
         updatedAt: new Date().toISOString(),
-        isUserVerified: user.is?.verified || false, // Add verification status
+        isUserVerified: user.is?.verified || false,
       };
 
       await updateProgress(50);
 
-      // Save main data with retries
       setUploadStatus('Saving post...');
       let retries = 3;
       while (retries > 0) {
         try {
-          // First, try to put the data
+          const existingData = await new Promise((resolve) => {
+            postRef.once((data) => resolve(data));
+          });
+
+          if (existingData?.post_id && !isEditing) {
+            throw new Error('Post already exists. Use edit.');
+          }
+
           await new Promise((resolve, reject) => {
             const timeout = setTimeout(
               () => reject(new Error('Timeout')),
@@ -137,8 +140,6 @@ const PostEditModal = ({ post = {}, onClose, onSave }) => {
             });
           });
 
-          // Link under the global post set
-          // ✅ Improved version – store a full preview for HomePage
           gun.get('feedposts').get(postID).put({
             post_id: postID,
             title: postData.title,
@@ -148,26 +149,25 @@ const PostEditModal = ({ post = {}, onClose, onSave }) => {
             createdAt: postData.createdAt,
             uploader: postData.authorUsername,
           });
-          // Verify the data was saved by reading it back
+
           const savedData = await new Promise((resolve) => {
-            postRef.on((data) => resolve(data));
+            const listener = postRef.on((data) => resolve(data));
+            setTimeout(() => postRef.off(), 10000);
           });
 
-          if (savedData && savedData.post_id === postID) {
-            break; // Data was saved successfully
-          }
+          if (savedData && savedData.post_id === postID) break;
 
           throw new Error('Data verification failed');
         } catch (error) {
           retries--;
           if (retries === 0) throw error;
+          toast.error(`Retrying save... (${3 - retries}/3)`);
           await new Promise((resolve) => setTimeout(resolve, 2000));
         }
       }
 
       await updateProgress(70);
 
-      // Link to user profile
       if (!isEditing) {
         setUploadStatus('Finalizing...');
         await new Promise((resolve, reject) => {
@@ -203,17 +203,12 @@ const PostEditModal = ({ post = {}, onClose, onSave }) => {
   };
 
   const handleCaption = (e) => {
-    const text = e.target.value;
-    setFormData((prev) => ({
-      ...prev,
-      caption: text,
-    }));
+    setFormData((prev) => ({ ...prev, caption: e.target.value }));
   };
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-2">
       <div className="bg-white w-full max-w-[750px] rounded-2xl shadow-xl flex flex-col max-h-[95vh] overflow-hidden">
-        {/* Header */}
         <div className="flex items-center justify-between px-6 pt-4">
           <h2 className="text-2xl font-bold">
             {isEditing ? 'Edit Post' : 'Create Post'}
@@ -226,15 +221,11 @@ const PostEditModal = ({ post = {}, onClose, onSave }) => {
           </button>
         </div>
 
-        {/* Progress Bar */}
         <div className="px-6 py-2">
           <div className="w-full bg-gray-200 rounded-full h-2 mb-1">
             <div
               className="bg-black h-2 rounded-full transition-all duration-300"
-              style={{
-                width: `${progress}%`,
-                opacity: isPublishing ? 1 : 0,
-              }}
+              style={{ width: `${progress}%`, opacity: isPublishing ? 1 : 0 }}
             />
           </div>
           {isPublishing && uploadStatus && (
@@ -242,9 +233,7 @@ const PostEditModal = ({ post = {}, onClose, onSave }) => {
           )}
         </div>
 
-        {/* Content */}
         <div className="flex-1 p-4 overflow-y-auto">
-          {/* Title input - New */}
           <div className="mb-4">
             <input
               type="text"
@@ -258,7 +247,6 @@ const PostEditModal = ({ post = {}, onClose, onSave }) => {
             />
           </div>
 
-          {/* Strain Type Dropdown - New */}
           <div className="mb-4">
             <select
               className="w-full p-3 border border-gray-200 rounded-lg focus:outline-none focus:border-gray-300"
@@ -273,8 +261,8 @@ const PostEditModal = ({ post = {}, onClose, onSave }) => {
               ))}
             </select>
           </div>
+
           <div className="w-full h-64 aspect-square mb-4 relative border-2 border-dashed border-gray-300 rounded-lg overflow-hidden hover:border-gray-400 transition-colors cursor-pointer z-20">
-            {/* Instagram-style Banner Upload */}
             <label htmlFor="banner-upload">
               {formData.banner ? (
                 <img
@@ -299,11 +287,9 @@ const PostEditModal = ({ post = {}, onClose, onSave }) => {
             />
           </div>
 
-          {/* Caption textarea - Update placeholder */}
-          {/* Caption textarea - with RTL support + bold/links hinting */}
           <div className="mb-4">
             <textarea
-              dir="rtl" // 👈 מאפשר עברית תקינה
+              dir="rtl"
               className="w-full min-h-[140px] p-3 border border-gray-200 rounded-lg resize-y focus:outline-none focus:border-gray-300 font-sans leading-relaxed whitespace-pre-wrap"
               placeholder="כתוב כאן את תוכן הפוסט... אפשר להשתמש גם בהדגשות כמו **טקסט מודגש** או [לינק](https://example.com)"
               value={formData.caption}
@@ -312,7 +298,6 @@ const PostEditModal = ({ post = {}, onClose, onSave }) => {
             />
           </div>
 
-          {/* Category Selection */}
           <div
             className="relative z-10 mb-4"
             onClick={(e) => e.stopPropagation()}
@@ -327,9 +312,12 @@ const PostEditModal = ({ post = {}, onClose, onSave }) => {
               disabled={isPublishing}
             />
           </div>
+          <div className="mb-4">
+            <label className="text-sm font-bold mb-1">Stories</label>
+            <Stories isAdmin={true} dataPath={`post/${post.post_id}/stories`} />
+          </div>
         </div>
 
-        {/* Footer */}
         <div className="flex justify-between items-center px-6 py-4 border-t">
           <button
             onClick={onClose}

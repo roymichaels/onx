@@ -19,7 +19,6 @@ const logout = () => {
 export const logoutUser = () => {
   try {
     user.leave();
-    indexedDB.deleteDatabase('radata');
     sessionStorage.clear();
     localStorage.clear();
     window.location.href = '/signin';

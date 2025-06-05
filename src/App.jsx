@@ -1,9 +1,11 @@
 import { useEffect, useState, createContext } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+
 import Navbar from './components/navbar.component';
 import UserAuthForm from './pages/userAuthForm.page';
-import { lookInSessions } from './common/session';
+import { lookInSessions, storeInSession } from './common/session';
 import { user } from './common/gun';
+
 import BlogPostCard from './components/blog-post.component';
 import HomePage from './pages/home.page';
 import AdminProvider from './contexts/AdminContext';
@@ -21,38 +23,62 @@ const App = () => {
 
   const isAuthRoute = ['/signin', '/signup'].includes(location.pathname);
 
+  // Service Worker registration
+  useEffect(() => {
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker
+          .register('/sw.js')
+          .then((reg) => console.log('✅ Service worker registered:', reg))
+          .catch((err) => console.error('❌ SW registration failed:', err));
+      });
+    }
+  }, []);
+
+  // Auth boot logic
   useEffect(() => {
     let timeout;
+
     if (isAuthRoute) {
       setLoading(false);
       return;
     }
 
-    const stored = lookInSessions('user');
-    if (stored?.access_token) {
-      setUserAuth(stored);
-      setLoading(false);
-      return;
-    }
+    const session = lookInSessions('user');
 
-    // Fallback: Timeout after 5s if GUN fails
-    timeout = setTimeout(() => {
-      setLoading(false);
-    }, 5000);
+    const completeLogin = (alias) => {
+      if (!alias) return setLoading(false);
 
-    if (!user.is) user.recall({ sessionStorage: true });
+      const pub = user.is?.pub;
+      if (!pub) return setLoading(false);
 
-    user.get('alias').once((alias) => {
-      clearTimeout(timeout);
-      if (alias) {
-        setUserAuth({
+      user.get('profile_img').once((profile_img) => {
+        const profile = {
           username: alias,
-          access_token: user.is.pub,
-          profile_img: user.is.profile_img || '/default-profile.png',
-        });
-      }
+          access_token: pub,
+          profile_img: profile_img || '/default-profile.png',
+        };
+        storeInSession('user', profile);
+        setUserAuth(profile);
+        setLoading(false);
+      });
+    };
+
+    if (session?.access_token && session?.username) {
+      setUserAuth(session);
       setLoading(false);
-    });
+    } else {
+      // fallback if Gun recall doesn't work
+      timeout = setTimeout(() => {
+        if (!user.is) setLoading(false);
+      }, 5000);
+
+      user.recall({ sessionStorage: true });
+      user.get('alias').once((alias) => {
+        clearTimeout(timeout);
+        completeLogin(alias);
+      });
+    }
 
     return () => clearTimeout(timeout);
   }, [location.pathname]);
@@ -65,7 +91,6 @@ const App = () => {
     );
   }
 
-  // Force redirect after loading if not authenticated
   if (!userAuth && !isAuthRoute) {
     return <Navigate to="/signin" replace />;
   }
@@ -76,7 +101,6 @@ const App = () => {
         <AdminProvider>
           <Navbar />
           <ContactWidget />
-
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/admin" element={<AdminDashboard />} />

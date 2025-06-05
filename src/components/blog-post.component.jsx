@@ -28,6 +28,7 @@ const PostPostCard = () => {
   const [editpostData, setEditpostData] = useState(null);
   const [isPricingOpen, setIsPricingOpen] = useState(false);
   const [pricing, setPricing] = useState([]);
+  const [categories, setCategories] = useState([{ key: 'all', name: 'All' }]);
 
   const handleDelete = async () => {
     if (!user.is?.pub) return alert('Not authenticated');
