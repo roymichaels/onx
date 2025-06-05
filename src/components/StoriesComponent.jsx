@@ -1,7 +1,6 @@
-// ✅ FULL Stories Component — Extensive Version with Full Validation, Video Support (.mp4 + .mov), No Upload Limit
 import { useContext, useState, useEffect } from 'react';
 import { UserContext } from '../App';
-import { user, gun } from '../common/gun';
+import { gun } from '../common/gun';
 import { toast } from 'react-hot-toast';
 import { uploadImageToPinata, validateFileForPinata } from '../common/pinata';
 
@@ -30,7 +29,7 @@ const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(false); // ✅ You had this, but never set it to true!
 
   useEffect(() => {
     const seen = new Set();
@@ -54,6 +53,7 @@ const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
         [...temp].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
       );
       setLoading(false);
+      setLoaded(true); // ✅ Critical: triggers rendering
     };
 
     ref.map().on(handleStory);
@@ -99,7 +99,6 @@ const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
           toast.success(`Uploaded ${file.name}`);
         } catch (err) {
           toast.error(`Failed ${file.name}: ${err.message}`);
-          continue;
         }
       }
     } finally {
@@ -139,16 +138,16 @@ const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
         {isAdmin && (
           <div
             className={`w-20 h-20 rounded-full flex items-center justify-center ${
-              uploading ? 'opacity-50 cursor-not-allowed' : 'hover:scale-110'
+              isUploading ? 'opacity-50 cursor-not-allowed' : 'hover:scale-110'
             } bg-blue border-2 border-blue-500 transition-all`}
           >
             <label
               htmlFor="upload-story"
-              className={uploading ? 'cursor-not-allowed' : 'cursor-pointer'}
+              className={isUploading ? 'cursor-not-allowed' : 'cursor-pointer'}
             >
               <i
                 className={`fi fi-rr-${
-                  uploading ? 'spinner spin' : 'add'
+                  isUploading ? 'spinner spin' : 'add'
                 } text-xl text-blue-500`}
               ></i>
             </label>
@@ -156,9 +155,9 @@ const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
               id="upload-story"
               type="file"
               accept="image/*,video/*,.mov,video/quicktime"
-              onChange={uploadStories}
+              onChange={handleUploadStory}
               multiple
-              disabled={uploading}
+              disabled={isUploading}
               className="hidden"
             />
           </div>
@@ -176,8 +175,8 @@ const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
               <div
                 className="w-20 h-20 rounded-full flex items-center justify-center bg-gray-200 border-2 border-gray-300 relative hover:scale-110 hover:shadow-lg transition-transform"
                 onClick={() => {
-                  setIndex(i);
-                  setCurrent(story);
+                  setCurrentIndex(i);
+                  setCurrentStory(story);
                 }}
               >
                 {story.mediaType === 'video' ? (
@@ -198,7 +197,7 @@ const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
                     className="absolute -top-3 -right-3 text-red-500 bg-white rounded-full w-6 h-6 flex items-center justify-center font-bold text-xl shadow hover:bg-red-100 transition"
                     onClick={(e) => {
                       e.stopPropagation();
-                      deleteStory(story.id);
+                      handleDeleteStory(story.id);
                     }}
                   >
                     ×
@@ -212,14 +211,14 @@ const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
           ))}
       </div>
 
-      {current && (
+      {currentStory && (
         <div
           className="fixed top-0 left-0 w-full h-full bg-black bg-opacity-80 flex items-center justify-between z-50"
-          onClick={() => setCurrent(null)}
+          onClick={() => setCurrentStory(null)}
         >
           <button
             className="absolute left-4 top-1/2 -translate-y-1/2 text-white z-10 p-4"
-            onClick={prev}
+            onClick={handlePrevStory}
           >
             ◀
           </button>
@@ -230,37 +229,37 @@ const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
           >
             <button
               className="absolute top-2 right-2 text-gray-600 text-2xl hover:text-red-500 z-10"
-              onClick={() => setCurrent(null)}
+              onClick={() => setCurrentStory(null)}
             >
               &times;
             </button>
             <div className="absolute top-4 left-4 text-gray-600 text-sm">
-              {index + 1} / {stories.length}
+              {currentIndex + 1} / {stories.length}
             </div>
             <div className="w-full h-full flex items-center justify-center overflow-hidden">
-              {current.mediaType === 'video' ? (
+              {currentStory.mediaType === 'video' ? (
                 <video
-                  src={current.mediaUrl}
+                  src={currentStory.mediaUrl}
                   className="w-full h-full object-contain"
                   controls
                   autoPlay
                 />
               ) : (
                 <img
-                  src={current.mediaUrl}
+                  src={currentStory.mediaUrl}
                   alt="Story"
                   className="w-full h-full object-contain"
                 />
               )}
             </div>
             <div className="absolute bottom-4 left-4 text-gray-600 text-sm">
-              {formatTimeAgo(current.timestamp)}
+              {formatTimeAgo(currentStory.timestamp)}
             </div>
           </div>
 
           <button
             className="absolute right-4 top-1/2 -translate-y-1/2 text-white z-10 p-4"
-            onClick={next}
+            onClick={handleNextStory}
           >
             ▶
           </button>
