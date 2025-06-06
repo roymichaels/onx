@@ -7,7 +7,6 @@ import { toast } from 'react-hot-toast';
 import Stories from '../components/StoriesComponent';
 import CategorySelector from '../components/CategorySelector';
 import PostEditModal from '../components/PostEditModal';
-import LoadMore from '../components/LoadMore';
 import { Menu } from '@headlessui/react';
 import { useAdmin } from '../contexts/AdminContext';
 
@@ -17,49 +16,58 @@ const formatRelativeTime = (dateString) => {
   const now = new Date();
   const date = new Date(dateString);
   const diff = (now - date) / 1000;
+
   if (diff < 60) return 'Just now';
   if (diff < 3600) return `${Math.floor(diff / 60)} min ago`;
   if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
   if (diff < 604800) return `${Math.floor(diff / 86400)}d ago`;
+
   return date.toLocaleDateString();
 };
-
-const POSTS_PER_PAGE = 10;
 
 const HomePage = () => {
   const [isPricingOpen, setIsPricingOpen] = useState(false);
   const [pricing, setPricing] = useState([]);
   const { isAdmin } = useAdmin();
+
   const { userAuth } = useContext(UserContext);
+
   const [editpost, setEditpost] = useState(null);
   const [posts, setposts] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('');
   const [categories, setCategories] = useState([
-    { key: 'all', name: 'All', imageUrl: '../imgs/logo.png' },
+    {
+      key: 'all',
+      name: 'All',
+      imageUrl: '../imgs/logo.png',
+    },
   ]);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newpost, setNewpost] = useState(null);
-  const [visibleCount, setVisibleCount] = useState(POSTS_PER_PAGE);
 
   useEffect(() => {
     if (!userAuth?.access_token) return;
-    const feedRef = gun.get('feedposts');
-    const loaded = [];
 
-    feedRef.map().on((data, key) => {
+    const loaded = [];
+    const feedRef = gun.get('feedposts');
+
+    const feedListener = feedRef.map().on((data, key) => {
       if (!data || !data.post_id) return;
+
       gun.get(`post/${data.post_id}`).once((post) => {
         if (!post || post.deleted) return;
-        const exists = loaded.find((p) => p.post_id === post.post_id);
-        if (!exists) {
+
+        const alreadyExists = loaded.some((p) => p.post_id === post.post_id);
+        if (!alreadyExists) {
           loaded.push({ ...post, post_id: data.post_id });
-          loaded.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
           setposts([...loaded]);
         }
       });
     });
 
-    return () => feedRef.off();
+    return () => {
+      feedRef.off(); // cleanup
+    };
   }, [userAuth]);
 
   const handleDelete = async (post_id) => {
@@ -67,18 +75,27 @@ const HomePage = () => {
     if (!window.confirm('Are you sure you want to delete this post?')) return;
 
     try {
+      // Remove from feedposts
       gun.get('feedposts').get(post_id).put(null);
+
+      // Remove from user's posts
       const userPostsRef = gun.get(`user/${user.is.pub}/posts`);
       userPostsRef.map().on((data, key) => {
-        if (data?.post_id === post_id) userPostsRef.get(key).put(null);
+        if (data?.post_id === post_id) {
+          userPostsRef.get(key).put(null);
+        }
       });
-      gun.get(`post/${post_id}`).put(null);
+
+      // Remove the post itself
+      postRef.put(null);
+
       setposts((prev) => prev.filter((b) => b.post_id !== post_id));
       toast.success('Post deleted');
     } catch (err) {
       toast.error('Failed to delete post');
     }
   };
+  // REMOVE: username-based fetching (do not fetch by usernames!)
 
   const filteredposts = [
     ...(selectedCategory && selectedCategory !== 'all'
@@ -86,7 +103,7 @@ const HomePage = () => {
           (post) => normalized(post.category) === normalized(selectedCategory)
         )
       : posts),
-  ].slice(0, visibleCount);
+  ].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
   const handleCreatePost = () => {
     setShowCreateModal(true);
@@ -109,15 +126,15 @@ const HomePage = () => {
             <Stories isAdmin={isAdmin} />
           </div>
 
-          <h2 className="text-2xl font-semibold -mb-4 mt-2 px-2 w-full">
-            Categories
-          </h2>
-          <CategorySelector
-            selectedCategory={selectedCategory}
-            setSelectedCategory={setSelectedCategory}
-            categories={categories}
-            isAdmin={isAdmin}
-          />
+          <div className="w-full sticky top-0 bg-white z-40 px-2 py-2 shadow-md">
+            <h2 className="text-2xl font-semibold mb-2">Categories</h2>
+            <CategorySelector
+              selectedCategory={selectedCategory}
+              setSelectedCategory={setSelectedCategory}
+              categories={categories}
+              isAdmin={isAdmin}
+            />
+          </div>
 
           <div className="w-full flex flex-col gap-10">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -161,9 +178,16 @@ const HomePage = () => {
                           {post.title}
                         </h2>
 
+                        {post.des && (
+                          <p className="text-gray-600 text-sm line-clamp-3">
+                            {post.des}
+                          </p>
+                        )}
+
                         {post.strainType && (
                           <p className="text-green-700 text-xs font-semibold mt-1">
-                            {post.strainType}
+                            {post.strainType.charAt(0).toUpperCase() +
+                              post.strainType.slice(1)}
                           </p>
                         )}
 
@@ -171,17 +195,62 @@ const HomePage = () => {
                           <p className="text-xs text-gray-400">
                             {formatRelativeTime(post.createdAt)}
                           </p>
+
+                          {post.category && (
+                            <button
+                              title="View Pricing"
+                              className="text-green-600 hover:text-green-800 text-lg"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                const categoryObj = categories.find(
+                                  (cat) => cat.key === post.category
+                                );
+                                if (categoryObj) {
+                                  let parsed = [];
+                                  try {
+                                    parsed =
+                                      typeof categoryObj.pricing === 'string'
+                                        ? JSON.parse(categoryObj.pricing)
+                                        : categoryObj.pricing || [];
+                                  } catch (err) {
+                                    toast.error('Invalid pricing format');
+                                    return;
+                                  }
+
+                                  if (parsed.length > 0) {
+                                    setPricing(parsed);
+                                    setIsPricingOpen(true);
+                                  } else {
+                                    toast(
+                                      'No pricing defined for this category'
+                                    );
+                                  }
+                                }
+                              }}
+                            >
+                              <div
+                                className="bg-black rounded-xl m-1 p-1 w-12 h-12 items-center justify-center flex text-white"
+                                onClick={() => setIsPricingOpen(true)}
+                              >
+                                <i className="fi fi-rr-coins text-2xl text-white" />{' '}
+                              </div>
+                            </button>
+                          )}
                         </div>
                       </div>
                     </Link>
 
                     {isAdmin && (
                       <div className="absolute top-2 right-2 z-10">
-                        <Menu as="div" className="relative inline-block">
+                        <Menu
+                          as="div"
+                          className="relative inline-block text-left"
+                        >
                           <Menu.Button className="text-white text-xl">
                             ⋯
                           </Menu.Button>
-                          <Menu.Items className="absolute right-0 mt-2 w-28 bg-white border rounded-md shadow-lg z-50">
+
+                          <Menu.Items className="absolute right-0 mt-2 w-28 origin-top-right bg-white border border-gray-200 divide-y divide-gray-100 rounded-md shadow-lg focus:outline-none z-50">
                             <div className="px-1 py-1">
                               <Menu.Item>
                                 {({ active }) => (
@@ -195,6 +264,7 @@ const HomePage = () => {
                                   </button>
                                 )}
                               </Menu.Item>
+
                               <Menu.Item>
                                 {({ active }) => (
                                   <button
@@ -219,20 +289,16 @@ const HomePage = () => {
               )}
             </div>
           </div>
-
-          {filteredposts.length < posts.length && (
-            <LoadMore
-              onClick={() => setVisibleCount((prev) => prev + POSTS_PER_PAGE)}
-            />
-          )}
-
           {isAdmin && (
-            <button onClick={handleCreatePost} title="Create Post">
+            <button
+              onClick={handleCreatePost}
+              className="items-center flex justify-center"
+              title="Create Post"
+            >
               <i className="fi fi-rr-file-edit text-2xl"></i>
             </button>
           )}
         </section>
-
         {(showCreateModal || editpost) && (
           <PostEditModal
             post={editpost || newpost}
@@ -248,20 +314,63 @@ const HomePage = () => {
                   ...postData,
                   updatedAt: new Date().toISOString(),
                 });
+
+                // Update local state
                 setposts((prev) =>
                   prev.map((b) =>
                     b.post_id === postData.post_id ? postData : b
                   )
                 );
-                toast.success(editpost ? 'Post updated' : 'Post created');
+
+                toast.success(
+                  editpost
+                    ? 'post updated successfully'
+                    : 'post created successfully'
+                );
                 setShowCreateModal(false);
                 setEditpost(null);
                 setNewpost(null);
               } catch (error) {
-                toast.error('Save failed');
+                console.error('Save error:', error);
+                toast.error('Failed to save post');
               }
             }}
           />
+        )}
+      </AnimationWrapper>
+
+      <AnimationWrapper>
+        {isPricingOpen && (
+          <div
+            className="fixed inset-0 bg-black bg-opacity-50 z-50 flex justify-center items-center"
+            onClick={() => setIsPricingOpen(false)}
+          >
+            <div
+              className="bg-white rounded-lg max-w-md w-full p-6 shadow-lg relative"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                className="absolute top-2 right-2 text-gray-500 hover:text-black"
+                onClick={() => setIsPricingOpen(false)}
+              >
+                <i className="fi fi-rr-cross"></i>
+              </button>
+              <h3 className="text-lg font-semibold mb-4">Pricing Tiers</h3>
+              <ul className="space-y-2">
+                {pricing.map((tier, i) => (
+                  <li
+                    key={i}
+                    className="flex justify-between text-sm border-b py-1"
+                  >
+                    <span>
+                      {tier.from}–{tier.to} pcs
+                    </span>
+                    <span>{tier.price}₪</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
         )}
       </AnimationWrapper>
     </>
