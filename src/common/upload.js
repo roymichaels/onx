@@ -1,30 +1,29 @@
 import axios from 'axios';
 
-export const uploadImageToPinata = async (file) => {
+// Resolve upload endpoint. If not provided via env, default to the local server
+// running on port 8765. This avoids hitting the public domain which may not
+// forward POST requests correctly.
+const ENDPOINT =
+  import.meta.env.VITE_UPLOAD_ENDPOINT || 'http://localhost:8765/upload';
+
+export const uploadMedia = async (file) => {
   const formData = new FormData();
   formData.append('file', file);
 
   try {
-    const res = await axios.post(
-      'https://api.pinata.cloud/pinning/pinFileToIPFS',
-      formData,
-      {
-        maxBodyLength: Infinity,
-        headers: {
-          'Content-Type': 'multipart/form-data',
-          Authorization: import.meta.env.VITE_PINATA_JWT || '', // Optional for now
-        },
-      }
-    );
-
-    return `https://gateway.pinata.cloud/ipfs/${res.data.IpfsHash}`;
+    const res = await axios.post(ENDPOINT, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return res.data.url;
   } catch (err) {
-    console.error('Pinata upload failed:', err.response?.data || err.message);
+    console.error('Upload failed:', err.response?.data || err.message);
     return null;
   }
 };
 
-export const validateFileForPinata = (file) => {
+export const validateFileForUpload = (file) => {
   // Check if file exists
   if (!file) throw new Error('No file provided');
 

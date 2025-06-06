@@ -2,7 +2,7 @@ import { useContext, useState, useEffect } from 'react';
 import { UserContext } from '../App';
 import { gun } from '../common/gun';
 import { toast } from 'react-hot-toast';
-import { uploadImageToPinata, validateFileForPinata } from '../common/pinata';
+import { uploadMedia, validateFileForUpload } from '../common/upload';
 
 const formatTimeAgo = (timestamp) => {
   const now = new Date();
@@ -72,8 +72,8 @@ const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
         const file = files[index];
         try {
           setUploadProgress(Math.round((index / files.length) * 100));
-          await validateFileForPinata(file);
-          const mediaUrl = await uploadImageToPinata(file);
+          await validateFileForUpload(file);
+          const mediaUrl = await uploadMedia(file);
           if (!mediaUrl) throw new Error('No media URL returned');
 
           const storyId = `${Date.now()}-${Math.random()}`;
