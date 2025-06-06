@@ -7,10 +7,10 @@ import { toast } from 'react-hot-toast';
 import Stories from '../components/StoriesComponent';
 import CategorySelector from '../components/CategorySelector';
 import PostEditModal from '../components/PostEditModal';
-import LoadMore from '../components/LoadMore'; // Ensure this component exists
+import LoadMore from '../components/LoadMore';
 import { Menu } from '@headlessui/react';
 import { useAdmin } from '../contexts/AdminContext';
-import BackToTop from '../components/BackToTop'; // Ensure this component exists
+import BackToTop from '../components/BackToTop';
 
 const normalized = (str) => (str || '').trim().toLowerCase();
 
@@ -124,144 +124,147 @@ const HomePage = () => {
               No posts yet.
             </p>
           ) : (
-            <LoadMore
-              items={filteredposts.sort(
-                (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
-              )}
-              itemsPerPage={10}
-              renderItem={(post) => (
-                <div
-                  key={post.post_id}
-                  className="center justify-center grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
-                >
-                  <Link
-                    to={`/post/${post.post_id}`}
-                    className="block bg-white shadow-md rounded-lg overflow-hidden hover:shadow-lg transition-all"
-                  >
-                    <div className="relative w-full h-48 bg-gray-200">
-                      {post.banner ? (
-                        <img
-                          src={
-                            Array.isArray(post.banner)
-                              ? post.banner[0]?.url || post.banner[0]
-                              : post.banner?.url || post.banner
-                          }
-                          alt={post.title}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-gray-400">
-                          <span>No Banner</span>
+            <div className="w-full">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <LoadMore
+                  items={filteredposts.sort(
+                    (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+                  )}
+                  itemsPerPage={10}
+                  renderItem={(post) => (
+                    <div key={post.post_id} className="relative">
+                      <Link
+                        to={`/post/${post.post_id}`}
+                        className="block bg-white shadow-md rounded-lg overflow-hidden hover:shadow-lg transition-all"
+                      >
+                        <div className="relative w-full h-48 bg-gray-200">
+                          {post.banner ? (
+                            <img
+                              src={
+                                Array.isArray(post.banner)
+                                  ? post.banner[0]?.url || post.banner[0]
+                                  : post.banner?.url || post.banner
+                              }
+                              alt={post.title}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center text-gray-400">
+                              <span>No Banner</span>
+                            </div>
+                          )}
+                        </div>
+                        <div className="p-4 flex flex-col gap-1">
+                          {post.category && (
+                            <span className="text-xs text-gray-500 uppercase font-semibold tracking-wide">
+                              {post.category}
+                            </span>
+                          )}
+                          <h2 className="text-lg font-semibold leading-tight line-clamp-2">
+                            {post.title}
+                          </h2>
+                          {post.des && (
+                            <p className="text-gray-600 text-sm line-clamp-3">
+                              {post.des}
+                            </p>
+                          )}
+                          {post.strainType && (
+                            <p className="text-green-700 text-xs font-semibold mt-1">
+                              {post.strainType.charAt(0).toUpperCase() +
+                                post.strainType.slice(1)}
+                            </p>
+                          )}
+                          <div className="flex justify-between items-center mt-2">
+                            <p className="text-xs text-gray-400">
+                              {formatRelativeTime(post.createdAt)}
+                            </p>
+                            {post.category && (
+                              <button
+                                title="View Pricing"
+                                className="text-green-600 hover:text-green-800 text-lg"
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  const categoryObj = categories.find(
+                                    (cat) => cat.key === post.category
+                                  );
+                                  if (categoryObj) {
+                                    let parsed = [];
+                                    try {
+                                      parsed =
+                                        typeof categoryObj.pricing === 'string'
+                                          ? JSON.parse(categoryObj.pricing)
+                                          : categoryObj.pricing || [];
+                                    } catch (err) {
+                                      toast.error('Invalid pricing format');
+                                      return;
+                                    }
+                                    if (parsed.length > 0) {
+                                      setPricing(parsed);
+                                      setIsPricingOpen(true);
+                                    } else {
+                                      toast(
+                                        'No pricing defined for this category'
+                                      );
+                                    }
+                                  }
+                                }}
+                              >
+                                <div className="bg-black rounded-xl m-1 p-1 w-12 h-12 flex items-center justify-center text-white">
+                                  <i className="fi fi-rr-coins text-2xl" />
+                                </div>
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </Link>
+
+                      {isAdmin && (
+                        <div className="absolute top-2 right-2 z-10">
+                          <Menu
+                            as="div"
+                            className="relative inline-block text-left"
+                          >
+                            <Menu.Button className="text-white text-xl">
+                              ⋯
+                            </Menu.Button>
+                            <Menu.Items className="absolute right-0 mt-2 w-28 origin-top-right bg-white border border-gray-200 divide-y divide-gray-100 rounded-md shadow-lg focus:outline-none z-50">
+                              <div className="px-1 py-1">
+                                <Menu.Item>
+                                  {({ active }) => (
+                                    <button
+                                      onClick={() => setEditpost(post)}
+                                      className={`${
+                                        active ? 'bg-gray-100' : ''
+                                      } w-full text-left px-3 py-2 text-sm text-gray-700`}
+                                    >
+                                      ✏️ Edit
+                                    </button>
+                                  )}
+                                </Menu.Item>
+                                <Menu.Item>
+                                  {({ active }) => (
+                                    <button
+                                      onClick={() => handleDelete(post.post_id)}
+                                      className={`${
+                                        active
+                                          ? 'bg-red-100 text-red-600'
+                                          : 'text-red-500'
+                                      } w-full text-left px-3 py-2 text-sm`}
+                                    >
+                                      ❌ Delete
+                                    </button>
+                                  )}
+                                </Menu.Item>
+                              </div>
+                            </Menu.Items>
+                          </Menu>
                         </div>
                       )}
                     </div>
-                    <div className="p-4 flex flex-col gap-1">
-                      {post.category && (
-                        <span className="text-xs text-gray-500 uppercase font-semibold tracking-wide">
-                          {post.category}
-                        </span>
-                      )}
-                      <h2 className="text-lg font-semibold leading-tight line-clamp-2">
-                        {post.title}
-                      </h2>
-                      {post.des && (
-                        <p className="text-gray-600 text-sm line-clamp-3">
-                          {post.des}
-                        </p>
-                      )}
-                      {post.strainType && (
-                        <p className="text-green-700 text-xs font-semibold mt-1">
-                          {post.strainType.charAt(0).toUpperCase() +
-                            post.strainType.slice(1)}
-                        </p>
-                      )}
-                      <div className="flex justify-between items-center mt-2">
-                        <p className="text-xs text-gray-400">
-                          {formatRelativeTime(post.createdAt)}
-                        </p>
-                        {post.category && (
-                          <button
-                            title="View Pricing"
-                            className="text-green-600 hover:text-green-800 text-lg"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              const categoryObj = categories.find(
-                                (cat) => cat.key === post.category
-                              );
-                              if (categoryObj) {
-                                let parsed = [];
-                                try {
-                                  parsed =
-                                    typeof categoryObj.pricing === 'string'
-                                      ? JSON.parse(categoryObj.pricing)
-                                      : categoryObj.pricing || [];
-                                } catch (err) {
-                                  toast.error('Invalid pricing format');
-                                  return;
-                                }
-                                if (parsed.length > 0) {
-                                  setPricing(parsed);
-                                  setIsPricingOpen(true);
-                                } else {
-                                  toast('No pricing defined for this category');
-                                }
-                              }
-                            }}
-                          >
-                            <div className="bg-black rounded-xl m-1 p-1 w-12 h-12 flex items-center justify-center text-white">
-                              <i className="fi fi-rr-coins text-2xl" />
-                            </div>
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </Link>
-
-                  {isAdmin && (
-                    <div className="absolute top-2 right-2 z-10">
-                      <Menu
-                        as="div"
-                        className="relative inline-block text-left"
-                      >
-                        <Menu.Button className="text-white text-xl">
-                          ⋯
-                        </Menu.Button>
-                        <Menu.Items className="absolute right-0 mt-2 w-28 origin-top-right bg-white border border-gray-200 divide-y divide-gray-100 rounded-md shadow-lg focus:outline-none z-50">
-                          <div className="px-1 py-1">
-                            <Menu.Item>
-                              {({ active }) => (
-                                <button
-                                  onClick={() => setEditpost(post)}
-                                  className={`${
-                                    active ? 'bg-gray-100' : ''
-                                  } w-full text-left px-3 py-2 text-sm text-gray-700`}
-                                >
-                                  ✏️ Edit
-                                </button>
-                              )}
-                            </Menu.Item>
-                            <Menu.Item>
-                              {({ active }) => (
-                                <button
-                                  onClick={() => handleDelete(post.post_id)}
-                                  className={`${
-                                    active
-                                      ? 'bg-red-100 text-red-600'
-                                      : 'text-red-500'
-                                  } w-full text-left px-3 py-2 text-sm`}
-                                >
-                                  ❌ Delete
-                                </button>
-                              )}
-                            </Menu.Item>
-                          </div>
-                        </Menu.Items>
-                      </Menu>
-                    </div>
                   )}
-                </div>
-              )}
-            />
+                />
+              </div>
+            </div>
           )}
 
           {isAdmin && (
@@ -290,13 +293,11 @@ const HomePage = () => {
                   ...postData,
                   updatedAt: new Date().toISOString(),
                 });
-
                 setposts((prev) =>
                   prev.map((b) =>
                     b.post_id === postData.post_id ? postData : b
                   )
                 );
-
                 toast.success(
                   editpost
                     ? 'post updated successfully'
