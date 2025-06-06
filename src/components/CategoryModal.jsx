@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { gun } from '../common/gun';
 import { toast } from 'react-hot-toast';
-import axios from 'axios';
+import { uploadMedia } from '../common/upload';
 
 const CategoryModal = ({ isOpen, onClose, category, isEditMode }) => {
   const [name, setName] = useState('');
@@ -46,22 +46,8 @@ const CategoryModal = ({ isOpen, onClose, category, isEditMode }) => {
     let uploadedImageUrl = imageUrl;
 
     if (imageFile) {
-      const formData = new FormData();
-      formData.append('file', imageFile);
-      try {
-        const res = await axios.post(
-          'https://api.pinata.cloud/pinning/pinFileToIPFS',
-          formData,
-          {
-            headers: {
-              'Content-Type': 'multipart/form-data',
-              Authorization: import.meta.env.VITE_PINATA_JWT,
-            },
-          }
-        );
-        uploadedImageUrl = `https://gateway.pinata.cloud/ipfs/${res.data.IpfsHash}`;
-      } catch (err) {
-        console.error('Upload error:', err);
+      uploadedImageUrl = await uploadMedia(imageFile);
+      if (!uploadedImageUrl) {
         return toast.error('Failed to upload image');
       }
     }

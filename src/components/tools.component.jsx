@@ -6,7 +6,7 @@ import Quote from '@editorjs/quote';
 import Marker from '@editorjs/marker';
 import InlineCode from '@editorjs/code';
 
-import { uploadImageToPinata } from '../common/pinata';
+import { uploadMedia } from '../common/upload';
 
 const uploadImageByURL = (url) => {
   return Promise.resolve({
@@ -17,7 +17,7 @@ const uploadImageByURL = (url) => {
 
 const uploadImageByFile = async (file) => {
   try {
-    const url = await uploadImageToPinata(file);
+    const url = await uploadMedia(file);
     if (!url) {
       return {
         success: 0,
