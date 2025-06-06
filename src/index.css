@@ -119,6 +119,16 @@
     @apply text-4xl sm:text-3xl lg:text-5xl font-bold text-grey leading-none;
   }
 }
+/* global.css or tailwind.css */
+.sticky-shadow::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+}
 
 .ce-block__content,
 .ce-toolbar__content {
