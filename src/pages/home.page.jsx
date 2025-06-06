@@ -7,7 +7,7 @@ import { toast } from 'react-hot-toast';
 import Stories from '../components/StoriesComponent';
 import CategorySelector from '../components/CategorySelector';
 import PostEditModal from '../components/PostEditModal';
-import LoadMoreButton from '../components/LoadMoreButton';
+import LoadMore from '../components/LoadMore';
 import { Menu } from '@headlessui/react';
 import { useAdmin } from '../contexts/AdminContext';
 
@@ -221,7 +221,7 @@ const HomePage = () => {
           </div>
 
           {filteredposts.length < posts.length && (
-            <LoadMoreButton
+            <LoadMore
               onClick={() => setVisibleCount((prev) => prev + POSTS_PER_PAGE)}
             />
           )}
