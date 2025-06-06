@@ -7,8 +7,7 @@ import { toast } from 'react-hot-toast';
 import Stories from '../components/StoriesComponent';
 import CategorySelector from '../components/CategorySelector';
 import PostEditModal from '../components/PostEditModal';
-import LoadMore from '../components/LoadMore';
-import BackToTop from '../components/BackToTop';
+import LoadMoreButton from '../components/LoadMoreButton';
 import { Menu } from '@headlessui/react';
 import { useAdmin } from '../contexts/AdminContext';
 
@@ -18,56 +17,49 @@ const formatRelativeTime = (dateString) => {
   const now = new Date();
   const date = new Date(dateString);
   const diff = (now - date) / 1000;
-
   if (diff < 60) return 'Just now';
   if (diff < 3600) return `${Math.floor(diff / 60)} min ago`;
   if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
   if (diff < 604800) return `${Math.floor(diff / 86400)}d ago`;
-
   return date.toLocaleDateString();
 };
+
+const POSTS_PER_PAGE = 10;
 
 const HomePage = () => {
   const [isPricingOpen, setIsPricingOpen] = useState(false);
   const [pricing, setPricing] = useState([]);
   const { isAdmin } = useAdmin();
   const { userAuth } = useContext(UserContext);
-
   const [editpost, setEditpost] = useState(null);
-  const [posts, setPosts] = useState([]);
+  const [posts, setposts] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('');
   const [categories, setCategories] = useState([
-    {
-      key: 'all',
-      name: 'All',
-      imageUrl: '../imgs/logo.png',
-    },
+    { key: 'all', name: 'All', imageUrl: '../imgs/logo.png' },
   ]);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newpost, setNewpost] = useState(null);
-  const [limit, setLimit] = useState(10);
+  const [visibleCount, setVisibleCount] = useState(POSTS_PER_PAGE);
 
   useEffect(() => {
     if (!userAuth?.access_token) return;
-
-    const loaded = [];
     const feedRef = gun.get('feedposts');
+    const loaded = [];
 
-    const feedListener = feedRef.map().on((data, key) => {
+    feedRef.map().on((data, key) => {
       if (!data || !data.post_id) return;
       gun.get(`post/${data.post_id}`).once((post) => {
         if (!post || post.deleted) return;
-        const alreadyExists = loaded.some((p) => p.post_id === post.post_id);
-        if (!alreadyExists) {
+        const exists = loaded.find((p) => p.post_id === post.post_id);
+        if (!exists) {
           loaded.push({ ...post, post_id: data.post_id });
-          setPosts([...loaded]);
+          loaded.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+          setposts([...loaded]);
         }
       });
     });
 
-    return () => {
-      feedRef.off();
-    };
+    return () => feedRef.off();
   }, [userAuth]);
 
   const handleDelete = async (post_id) => {
@@ -78,12 +70,10 @@ const HomePage = () => {
       gun.get('feedposts').get(post_id).put(null);
       const userPostsRef = gun.get(`user/${user.is.pub}/posts`);
       userPostsRef.map().on((data, key) => {
-        if (data?.post_id === post_id) {
-          userPostsRef.get(key).put(null);
-        }
+        if (data?.post_id === post_id) userPostsRef.get(key).put(null);
       });
       gun.get(`post/${post_id}`).put(null);
-      setPosts((prev) => prev.filter((b) => b.post_id !== post_id));
+      setposts((prev) => prev.filter((b) => b.post_id !== post_id));
       toast.success('Post deleted');
     } catch (err) {
       toast.error('Failed to delete post');
@@ -96,9 +86,7 @@ const HomePage = () => {
           (post) => normalized(post.category) === normalized(selectedCategory)
         )
       : posts),
-  ]
-    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-    .slice(0, limit);
+  ].slice(0, visibleCount);
 
   const handleCreatePost = () => {
     setShowCreateModal(true);
@@ -161,21 +149,24 @@ const HomePage = () => {
                           </div>
                         )}
                       </div>
+
                       <div className="p-4 flex flex-col gap-1">
                         {post.category && (
                           <span className="text-xs text-gray-500 uppercase font-semibold tracking-wide">
                             {post.category}
                           </span>
                         )}
+
                         <h2 className="text-lg font-semibold leading-tight line-clamp-2">
                           {post.title}
                         </h2>
+
                         {post.strainType && (
                           <p className="text-green-700 text-xs font-semibold mt-1">
-                            {post.strainType.charAt(0).toUpperCase() +
-                              post.strainType.slice(1)}
+                            {post.strainType}
                           </p>
                         )}
+
                         <div className="flex justify-between items-center mt-2">
                           <p className="text-xs text-gray-400">
                             {formatRelativeTime(post.createdAt)}
@@ -183,16 +174,14 @@ const HomePage = () => {
                         </div>
                       </div>
                     </Link>
+
                     {isAdmin && (
                       <div className="absolute top-2 right-2 z-10">
-                        <Menu
-                          as="div"
-                          className="relative inline-block text-left"
-                        >
+                        <Menu as="div" className="relative inline-block">
                           <Menu.Button className="text-white text-xl">
                             ⋯
                           </Menu.Button>
-                          <Menu.Items className="absolute right-0 mt-2 w-28 origin-top-right bg-white border border-gray-200 divide-y divide-gray-100 rounded-md shadow-lg focus:outline-none z-50">
+                          <Menu.Items className="absolute right-0 mt-2 w-28 bg-white border rounded-md shadow-lg z-50">
                             <div className="px-1 py-1">
                               <Menu.Item>
                                 {({ active }) => (
@@ -230,13 +219,20 @@ const HomePage = () => {
               )}
             </div>
           </div>
-          <LoadMore onClick={() => setLimit((prev) => prev + 10)} />
+
+          {filteredposts.length < posts.length && (
+            <LoadMoreButton
+              onClick={() => setVisibleCount((prev) => prev + POSTS_PER_PAGE)}
+            />
+          )}
+
           {isAdmin && (
             <button onClick={handleCreatePost} title="Create Post">
-              <i className="fi fi-rr-file-edit text-2xl" />
+              <i className="fi fi-rr-file-edit text-2xl"></i>
             </button>
           )}
         </section>
+
         {(showCreateModal || editpost) && (
           <PostEditModal
             post={editpost || newpost}
@@ -247,11 +243,12 @@ const HomePage = () => {
             }}
             onSave={async (postData) => {
               try {
-                await gun.get(`post/${postData.post_id}`).put({
+                const postRef = gun.get(`post/${postData.post_id}`);
+                await postRef.put({
                   ...postData,
                   updatedAt: new Date().toISOString(),
                 });
-                setPosts((prev) =>
+                setposts((prev) =>
                   prev.map((b) =>
                     b.post_id === postData.post_id ? postData : b
                   )
@@ -261,48 +258,12 @@ const HomePage = () => {
                 setEditpost(null);
                 setNewpost(null);
               } catch (error) {
-                console.error('Save error:', error);
-                toast.error('Failed to save post');
+                toast.error('Save failed');
               }
             }}
           />
         )}
       </AnimationWrapper>
-      <AnimationWrapper>
-        {isPricingOpen && (
-          <div
-            className="fixed inset-0 bg-black bg-opacity-50 z-50 flex justify-center items-center"
-            onClick={() => setIsPricingOpen(false)}
-          >
-            <div
-              className="bg-white rounded-lg max-w-md w-full p-6 shadow-lg relative"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <button
-                className="absolute top-2 right-2 text-gray-500 hover:text-black"
-                onClick={() => setIsPricingOpen(false)}
-              >
-                <i className="fi fi-rr-cross"></i>
-              </button>
-              <h3 className="text-lg font-semibold mb-4">Pricing Tiers</h3>
-              <ul className="space-y-2">
-                {pricing.map((tier, i) => (
-                  <li
-                    key={i}
-                    className="flex justify-between text-sm border-b py-1"
-                  >
-                    <span>
-                      {tier.from}–{tier.to} pcs
-                    </span>
-                    <span>{tier.price}₪</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        )}
-      </AnimationWrapper>
-      <BackToTop />
     </>
   );
 };
