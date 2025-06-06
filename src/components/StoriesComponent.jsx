@@ -1,24 +1,20 @@
 import { useContext, useState, useEffect } from 'react';
 import { UserContext } from '../App';
-import { user, gun } from '../common/gun';
+import { gun, user } from '../common/gun';
 import { toast } from 'react-hot-toast';
 import { uploadImageToPinata, validateFileForPinata } from '../common/pinata';
 
 const formatTimeAgo = (timestamp) => {
   const now = new Date();
-  const date = new Date(timestamp);
-  const diff = now - date;
-  const sec = Math.floor(diff / 1000);
-  const min = Math.floor(sec / 60);
-  const hour = Math.floor(min / 60);
-  const day = Math.floor(hour / 24);
+  const then = new Date(timestamp);
+  const seconds = Math.floor((now - then) / 1000);
 
-  if (day === 0)
-    return hour > 0 ? `${hour}h ago` : min > 0 ? `${min}m ago` : 'Just now';
-  if (day === 1) return 'Yesterday';
-  if (day < 7) return `${day} days ago`;
-  if (day < 30) return `${Math.floor(day / 7)}w ago`;
-  return `${Math.floor(day / 30)}mo ago`;
+  if (seconds < 60) return 'Just now';
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
+  if (seconds < 604800) return `${Math.floor(seconds / 86400)}d ago`;
+
+  return then.toLocaleDateString();
 };
 
 const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
@@ -26,57 +22,43 @@ const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
   const [stories, setStories] = useState([]);
   const [currentStory, setCurrentStory] = useState(null);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [isUploading, setIsUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     const ref = gun.get(dataPath);
-    const seen = new Set();
     const temp = [];
 
-    const handleStory = (story) => {
-      if (
-        !story ||
-        typeof story !== 'object' ||
-        story.deleted ||
-        !story.id ||
-        !story.mediaUrl ||
-        seen.has(story.id)
-      )
-        return;
-      seen.add(story.id);
-      temp.push(story);
-      setStories(
-        [...temp].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
+    const loadStory = (data) => {
+      if (!data || data.deleted || !data.mediaUrl) return;
+      temp.push(data);
+      const sorted = [...temp].sort(
+        (a, b) => new Date(b.timestamp) - new Date(a.timestamp)
       );
+      setStories(sorted);
     };
 
-    ref.map().on(handleStory);
+    ref.map().on(loadStory);
     return () => ref.off();
   }, [dataPath]);
 
   const handleUploadStory = async (e) => {
     const files = Array.from(e.target.files || []);
-    if (!files.length || isUploading) return;
+    if (!files.length) return;
 
-    setIsUploading(true);
-    setUploadProgress(0);
-
-    for (let index = 0; index < files.length; index++) {
-      const file = files[index];
+    setUploading(true);
+    for (const file of files) {
       try {
-        setUploadProgress(Math.round((index / files.length) * 100));
         await validateFileForPinata(file);
         const mediaUrl = await uploadImageToPinata(file);
-        const storyId = `${Date.now()}-${Math.random()}`;
+        const id = Date.now().toString();
         const mediaType = file.type.includes('video') ? 'video' : 'image';
 
         await gun
           .get(dataPath)
-          .get(storyId)
+          .get(id)
           .put({
-            id: storyId,
-            uploader: userAuth?.username || 'anonymous',
+            id,
+            uploader: userAuth?.username || 'anon',
             mediaUrl,
             mediaType,
             timestamp: new Date().toISOString(),
@@ -84,154 +66,138 @@ const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
 
         toast.success(`Uploaded ${file.name}`);
       } catch (err) {
-        toast.error(`Failed ${file.name}: ${err.message}`);
+        toast.error(err.message);
       }
     }
-
-    setIsUploading(false);
-    setUploadProgress(100);
+    setUploading(false);
     e.target.value = '';
   };
 
-  const handleDeleteStory = (storyId) => {
-    gun
-      .get(dataPath)
-      .get(storyId)
-      .put({ deleted: true }, () => {
-        setStories((prev) => prev.filter((s) => s.id !== storyId));
-        toast.success('Story deleted');
-      });
+  const handleDeleteStory = (id) => {
+    if (!window.confirm('Delete story?')) return;
+    gun.get(dataPath).get(id).put({ deleted: true });
+    setStories((prev) => prev.filter((s) => s.id !== id));
   };
 
-  const handlePrevStory = (e) => {
+  const handlePrev = (e) => {
     e.stopPropagation();
-    const newIndex = currentIndex > 0 ? currentIndex - 1 : stories.length - 1;
-    setCurrentIndex(newIndex);
-    setCurrentStory(stories[newIndex]);
+    const prevIndex = (currentIndex - 1 + stories.length) % stories.length;
+    setCurrentIndex(prevIndex);
+    setCurrentStory(stories[prevIndex]);
   };
 
-  const handleNextStory = (e) => {
+  const handleNext = (e) => {
     e.stopPropagation();
-    const newIndex = currentIndex < stories.length - 1 ? currentIndex + 1 : 0;
-    setCurrentIndex(newIndex);
-    setCurrentStory(stories[newIndex]);
+    const nextIndex = (currentIndex + 1) % stories.length;
+    setCurrentIndex(nextIndex);
+    setCurrentStory(stories[nextIndex]);
   };
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex gap-4 overflow-x-auto p-2">
-        {isAdmin && (
-          <div className="w-20 h-20 rounded-full bg-blue-100 flex items-center justify-center">
-            <label htmlFor="upload-story" className="cursor-pointer">
-              <i
-                className={`fi fi-rr-${
-                  isUploading ? 'spinner spin' : 'add'
-                } text-blue-600 text-xl`}
-              ></i>
-            </label>
-            <input
-              id="upload-story"
-              type="file"
-              accept="image/*,video/*"
-              onChange={handleUploadStory}
-              multiple
-              disabled={isUploading}
-              className="hidden"
-            />
+    <div className="flex gap-4 overflow-x-auto items-center px-2">
+      {isAdmin && (
+        <label className="w-20 h-20 bg-black/10 rounded-full flex items-center justify-center cursor-pointer relative">
+          <i
+            className={`fi fi-rr-${
+              uploading ? 'spinner spin' : 'plus'
+            } text-xl`}
+          />
+          <input
+            type="file"
+            accept="image/*,video/*"
+            onChange={handleUploadStory}
+            multiple
+            className="hidden"
+          />
+        </label>
+      )}
+
+      {stories.map((story, i) => (
+        <div key={story.id} className="flex flex-col items-center">
+          <div
+            className="w-20 h-20 rounded-full overflow-hidden bg-gray-200 border border-gray-400 cursor-pointer hover:scale-105 transition"
+            onClick={() => {
+              setCurrentIndex(i);
+              setCurrentStory(story);
+            }}
+          >
+            {story.mediaType === 'video' ? (
+              <video
+                src={story.mediaUrl}
+                muted
+                playsInline
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <img
+                src={story.mediaUrl}
+                alt="Story"
+                className="w-full h-full object-cover"
+              />
+            )}
           </div>
-        )}
-
-        {stories.length === 0 && (
-          <div className="text-sm text-gray-400 animate-pulse">Loading…</div>
-        )}
-
-        {stories.map((story, i) => (
-          <div key={story.id} className="flex flex-col items-center">
-            <div
-              className="w-20 h-20 rounded-full bg-gray-200 overflow-hidden border-2 border-gray-300 relative hover:scale-110 transition"
-              onClick={() => {
-                setCurrentStory(story);
-                setCurrentIndex(i);
-              }}
+          <span className="text-[10px] text-gray-500 mt-1">
+            {formatTimeAgo(story.timestamp)}
+          </span>
+          {isAdmin && (
+            <button
+              onClick={() => handleDeleteStory(story.id)}
+              className="text-red-500 text-xs mt-1"
             >
-              {story.mediaType === 'video' ? (
-                <video
-                  src={story.mediaUrl}
-                  className="w-full h-full object-cover"
-                  muted
-                />
-              ) : (
-                <img
-                  src={story.mediaUrl}
-                  alt="Story"
-                  className="w-full h-full object-cover"
-                />
-              )}
-              {isAdmin && (
-                <button
-                  className="absolute -top-2 -right-2 bg-white text-red-600 rounded-full w-6 h-6 flex items-center justify-center shadow hover:bg-red-100"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleDeleteStory(story.id);
-                  }}
-                >
-                  ×
-                </button>
-              )}
-            </div>
-            <span className="text-[10px] text-gray-500 mt-1">
-              {formatTimeAgo(story.timestamp)}
-            </span>
-          </div>
-        ))}
-      </div>
+              Delete
+            </button>
+          )}
+        </div>
+      ))}
 
+      {/* Modal */}
       {currentStory && (
         <div
-          className="fixed inset-0 bg-black bg-opacity-80 z-50 flex items-center justify-between"
+          className="fixed inset-0 z-50 bg-black bg-opacity-80 flex items-center justify-center"
           onClick={() => setCurrentStory(null)}
         >
           <button
-            onClick={handlePrevStory}
-            className="absolute left-4 top-1/2 -translate-y-1/2 text-white text-3xl z-10"
+            onClick={handlePrev}
+            className="absolute left-4 text-white text-4xl"
           >
             ‹
           </button>
 
           <div
-            className="relative max-w-3xl w-full bg-white rounded-lg p-4 mx-auto z-20"
+            className="relative w-full max-w-md max-h-[80vh] bg-black rounded-lg"
             onClick={(e) => e.stopPropagation()}
           >
+            {currentStory.mediaType === 'video' ? (
+              <video
+                src={currentStory.mediaUrl}
+                autoPlay
+                muted
+                playsInline
+                controls
+                className="w-full h-full object-contain rounded"
+              />
+            ) : (
+              <img
+                src={currentStory.mediaUrl}
+                alt="story"
+                className="w-full h-full object-contain rounded"
+              />
+            )}
+
+            <div className="absolute bottom-2 left-2 text-xs text-white">
+              {formatTimeAgo(currentStory.timestamp)}
+            </div>
             <button
-              className="absolute top-2 right-2 text-gray-500 hover:text-red-500 text-2xl"
+              className="absolute top-2 right-2 text-white text-2xl"
               onClick={() => setCurrentStory(null)}
             >
               ×
             </button>
-            <div className="w-full max-h-[75vh] overflow-hidden">
-              {currentStory.mediaType === 'video' ? (
-                <video
-                  src={currentStory.mediaUrl}
-                  className="w-full h-full object-contain"
-                  controls
-                  autoPlay
-                />
-              ) : (
-                <img
-                  src={currentStory.mediaUrl}
-                  className="w-full h-full object-contain"
-                  alt="Story"
-                />
-              )}
-            </div>
-            <div className="text-gray-600 text-sm mt-2">
-              {formatTimeAgo(currentStory.timestamp)}
-            </div>
           </div>
 
           <button
-            onClick={handleNextStory}
-            className="absolute right-4 top-1/2 -translate-y-1/2 text-white text-3xl z-10"
+            onClick={handleNext}
+            className="absolute right-4 text-white text-4xl"
           >
             ›
           </button>
