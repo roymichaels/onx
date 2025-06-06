@@ -3,6 +3,7 @@ import express from 'express';
 import http from 'http';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import multer from 'multer';
 import Gun from 'gun';
 
 // Needed to resolve __dirname in ES modules
@@ -13,11 +14,33 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const server = http.createServer(app);
 
+// Multer storage for uploads to public/uploads
+const uploadDir = path.join(__dirname, 'public', 'uploads');
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => cb(null, uploadDir),
+  filename: (req, file, cb) => {
+    const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+    const ext = path.extname(file.originalname);
+    cb(null, unique + ext);
+  },
+});
+const upload = multer({ storage });
+
 // Start GUN
 Gun({
   web: server,
   file: 'data.json',
   radisk: true,
+});
+
+// Serve uploaded files
+app.use('/uploads', express.static(uploadDir));
+
+// Handle media uploads
+app.post('/upload', upload.single('file'), (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
+  const url = `/uploads/${req.file.filename}`;
+  res.json({ url });
 });
 
 // Serve static frontend from "dist"
