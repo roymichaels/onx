@@ -32,5 +32,5 @@ app.get('*', (req, res) => {
 // Start the server
 const PORT = process.env.PORT || 8765;
 server.listen(PORT, () => {
-  console.log(`🚀 Gun + frontend running at http://localhost:${PORT}`);
+  console.log(`🚀 Gun + frontend running at https://localhost:${PORT}`);
 });
