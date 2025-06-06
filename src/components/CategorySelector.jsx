@@ -46,7 +46,10 @@ const CategorySelector = ({
 
   const filtered = categoryList.filter(
     (cat, i, self) =>
-      cat && cat.key !== 'all' && i === self.findIndex((c) => c.key === cat.key)
+      cat &&
+      cat.key !== 'all' &&
+      !cat.parentKey && // <- root level only for now
+      i === self.findIndex((c) => c.key === cat.key)
   );
 
   const fullList = [allCategory, ...filtered];
@@ -59,7 +62,7 @@ const CategorySelector = ({
             className="flex flex-col items-center cursor-pointer"
             onClick={() => openModal(null)}
           >
-            <div className="w-20 h-20 rounded-lg border-4 border-gray-300 flex items-center justify-center text-gray-500">
+            <div className="w-20 h-20 rounded-xlflex items-center justify-center text-gray-500">
               <i className="fi fi-rr-add text-2xl"></i>
             </div>
             <p className="text-sm mt-2 text-gray-700 text-center">Add</p>
@@ -78,7 +81,7 @@ const CategorySelector = ({
               setSelectedCategory(cat.key === 'all' ? '' : cat.key)
             }
           >
-            <div className="relative w-20 h-20 rounded-xl overflow-hidden border shadow-sm">
+            <div className="relative w-20 h-20 rounded-xl overflow-hidden shadow-sm">
               <img
                 src={cat.imageUrl || defaultImage}
                 className="w-full h-full object-cover"

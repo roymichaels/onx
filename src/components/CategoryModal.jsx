@@ -70,7 +70,8 @@ const CategoryModal = ({ isOpen, onClose, category, isEditMode }) => {
       key: name.toLowerCase(),
       name,
       imageUrl: uploadedImageUrl,
-      pricing: JSON.stringify(pricing), // ✅ Fix
+      pricing: JSON.stringify(pricing),
+      parentKey: parentKey || null,
     };
 
     gun.get('categories').get(payload.key).put(payload);
@@ -79,6 +80,24 @@ const CategoryModal = ({ isOpen, onClose, category, isEditMode }) => {
   };
 
   if (!isOpen) return null;
+  const [parentOptions, setParentOptions] = useState([]);
+  const [parentKey, setParentKey] = useState('');
+
+  useEffect(() => {
+    const ref = gun.get('categories');
+    const collected = [];
+
+    ref.map().once((cat, key) => {
+      if (!cat || !cat.name || !key) return;
+      collected.push({ ...cat, key });
+    });
+
+    setTimeout(() => setParentOptions(collected), 500); // slight delay for update
+  }, [isOpen]);
+
+  useEffect(() => {
+    setParentKey(category?.parentKey || '');
+  }, [category]);
 
   return (
     <div
@@ -174,6 +193,40 @@ const CategoryModal = ({ isOpen, onClose, category, isEditMode }) => {
         >
           + Add Pricing Tier
         </button>
+        <label className="text-sm font-medium mt-6 block">
+          Parent Category
+        </label>
+        <div className="flex gap-2 flex-wrap mt-2">
+          {parentOptions.map((parent) => (
+            <button
+              key={parent.key}
+              onClick={() => setParentKey(parent.key)}
+              className={`px-3 py-1 text-sm rounded-md ${
+                parentKey === parent.key
+                  ? 'bg-black text-white'
+                  : 'bg-gray-200 text-gray-700'
+              }`}
+            >
+              {parent.name}
+            </button>
+          ))}
+
+          <button
+            onClick={() => {
+              const newParentName = prompt('Enter new parent category name:');
+              if (newParentName) {
+                const key = newParentName.trim().toLowerCase();
+                const newParent = { name: newParentName, key };
+                gun.get('categories').get(key).put(newParent);
+                setParentKey(key);
+                toast.success('Parent category created');
+              }
+            }}
+            className="bg-gray-100 text-black px-3 py-1 rounded-md text-sm hover:bg-gray-200"
+          >
+            + New Parent
+          </button>
+        </div>
 
         <div className="mt-16 flex justify-between items-center">
           {isEditMode && (

@@ -22,10 +22,11 @@ const LoadMore = ({
   return (
     <div className={wrapperClassName} ref={containerRef}>
       {visibleItems.map(renderItem)}
+
       {visibleItems.length < items.length && (
         <button
           onClick={() => setVisibleCount((prev) => prev + itemsPerPage)}
-          className="mt-6 px-4 py-2 mx-auto bg-black text-white rounded hover:bg-gray-800 transition"
+          className="mt-6 px-4 py-2 mx-auto bg-black text-white rounded hover:bg-gray-800 transition col-span-full"
         >
           Load More
         </button>

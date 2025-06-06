@@ -1,23 +1,83 @@
-import GUN from 'gun';
-import 'gun/sea';
-import 'gun/axe';
-import { useState } from 'react';
+import { gun } from './gun';
+import { v4 as uuid } from 'uuid';
 
-// Database
-export const db = GUN();
+const USERS_KEY = 'users';
 
-// Gun User
-export const user = db.user().recall({ sessionStorage: true });
+export const createUserIfNotExists = async (
+  uid,
+  email,
+  displayName = '',
+  avatar = ''
+) => {
+  return new Promise((resolve, reject) => {
+    const userRef = gun.get(USERS_KEY).get(uid);
 
-user.get('alias');
+    userRef.once((existing) => {
+      if (existing && existing.uid) {
+        // User already exists
+        resolve(existing);
+      } else {
+        const newUser = {
+          uid,
+          email,
+          displayName,
+          avatar,
+          isVerified: false,
+          isSuperAdmin: false,
+          role: 'user',
+          orders: [],
+          createdAt: Date.now(),
+        };
 
-export const username = useState('');
+        userRef.put(newUser, (ack) => {
+          if (ack.err) {
+            reject(ack.err);
+          } else {
+            resolve(newUser);
+          }
+        });
+      }
+    });
+  });
+};
 
-user.get('alias.').on((v) => username.set(v));
+export const getUser = (uid) => {
+  return new Promise((resolve, reject) => {
+    if (!uid) return resolve(null);
+    gun
+      .get(USERS_KEY)
+      .get(uid)
+      .once((data) => {
+        resolve(data || null);
+      });
+  });
+};
 
-db.on('auth', async (event) => {
-  const alias = await user.get('alias');
-  username.set(alias);
+export const updateUserField = (uid, updates = {}) => {
+  return new Promise((resolve, reject) => {
+    if (!uid || !updates || typeof updates !== 'object')
+      return reject('Invalid input');
+    gun
+      .get(USERS_KEY)
+      .get(uid)
+      .put(updates, (ack) => {
+        if (ack.err) reject(ack.err);
+        else resolve(true);
+      });
+  });
+};
 
-  console.log(`signed in as ${alias}`);
-});
+export const getAllUsers = () => {
+  return new Promise((resolve) => {
+    const result = [];
+    gun
+      .get(USERS_KEY)
+      .map()
+      .once((user, uid) => {
+        if (user && uid && user.uid) result.push({ ...user, uid });
+      });
+
+    // Add delay to allow GUN to fetch all
+    setTimeout(() => resolve(result), 1000);
+  });
+};
