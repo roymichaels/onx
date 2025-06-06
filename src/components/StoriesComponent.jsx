@@ -1,6 +1,6 @@
 import { useContext, useState, useEffect } from 'react';
 import { UserContext } from '../App';
-import { gun } from '../common/gun';
+import { user, gun } from '../common/gun';
 import { toast } from 'react-hot-toast';
 import { uploadImageToPinata, validateFileForPinata } from '../common/pinata';
 
@@ -28,8 +28,7 @@ const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [loaded, setLoaded] = useState(false); // ✅ You had this, but never set it to true!
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     const seen = new Set();
@@ -52,8 +51,7 @@ const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
       setStories(
         [...temp].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
       );
-      setLoading(false);
-      setLoaded(true); // ✅ Critical: triggers rendering
+      setLoaded(true);
     };
 
     ref.map().on(handleStory);
@@ -99,6 +97,7 @@ const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
           toast.success(`Uploaded ${file.name}`);
         } catch (err) {
           toast.error(`Failed ${file.name}: ${err.message}`);
+          continue;
         }
       }
     } finally {
@@ -175,8 +174,8 @@ const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
               <div
                 className="w-20 h-20 rounded-full flex items-center justify-center bg-gray-200 border-2 border-gray-300 relative hover:scale-110 hover:shadow-lg transition-transform"
                 onClick={() => {
-                  setCurrentIndex(i);
                   setCurrentStory(story);
+                  setCurrentIndex(i);
                 }}
               >
                 {story.mediaType === 'video' ? (
