@@ -1,11 +1,13 @@
 import axios from 'axios';
 
+const ENDPOINT = import.meta.env.VITE_UPLOAD_ENDPOINT || '/upload';
+
 export const uploadMedia = async (file) => {
   const formData = new FormData();
   formData.append('file', file);
 
   try {
-    const res = await axios.post('/upload', formData, {
+    const res = await axios.post(ENDPOINT, formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
