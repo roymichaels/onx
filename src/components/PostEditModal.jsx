@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { toast } from 'react-hot-toast';
 import { gun, user } from '../common/gun';
-import { uploadImageToPinata } from '../common/pinata';
+import { uploadMedia } from '../common/upload';
 import CategorySelector from './CategorySelector';
 import { nanoid } from 'nanoid';
 import { useNavigate } from 'react-router-dom';
@@ -64,7 +64,7 @@ const PostEditModal = ({ post = {}, onClose, onSave }) => {
 
     const loadingToast = toast.loading('Uploading banner...');
     try {
-      const url = await uploadImageToPinata(file);
+      const url = await uploadMedia(file);
       if (url) {
         setFormData((prev) => ({ ...prev, banner: url }));
         toast.success('Banner uploaded successfully');
