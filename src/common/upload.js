@@ -1,8 +1,6 @@
 import axios from 'axios';
 
-// Resolve upload endpoint. If not provided via env, default to the local server
-// running on port 8765. This avoids hitting the public domain which may not
-// forward POST requests correctly.
+// Use env override if present, else default to local dev server
 const ENDPOINT =
   import.meta.env.VITE_UPLOAD_ENDPOINT || 'http://localhost:8765/upload';
 
@@ -12,16 +10,15 @@ export const uploadMedia = async (file) => {
 
   try {
     const res = await axios.post(ENDPOINT, formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
+      headers: { 'Content-Type': 'multipart/form-data' },
     });
-    return res.data.url;
+    return res.data.url;      // full URL comes from the server
   } catch (err) {
     console.error('Upload failed:', err.response?.data || err.message);
     return null;
   }
 };
+
 
 export const validateFileForUpload = (file) => {
   // Check if file exists
