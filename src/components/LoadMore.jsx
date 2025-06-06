@@ -1,7 +1,12 @@
 // components/LoadMore.jsx
 import { useEffect, useState, useRef } from 'react';
 
-const LoadMore = ({ items = [], itemsPerPage = 10, renderItem }) => {
+const LoadMore = ({
+  items = [],
+  itemsPerPage = 9,
+  renderItem,
+  wrapperClassName = 'flex flex-col gap-6',
+}) => {
   const [visibleCount, setVisibleCount] = useState(itemsPerPage);
   const containerRef = useRef();
 
@@ -15,9 +20,8 @@ const LoadMore = ({ items = [], itemsPerPage = 10, renderItem }) => {
   const visibleItems = items.slice(0, visibleCount);
 
   return (
-    <div className="flex flex-col gap-6" ref={containerRef}>
+    <div className={wrapperClassName} ref={containerRef}>
       {visibleItems.map(renderItem)}
-
       {visibleItems.length < items.length && (
         <button
           onClick={() => setVisibleCount((prev) => prev + itemsPerPage)}

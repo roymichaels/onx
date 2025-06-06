@@ -109,7 +109,7 @@ const HomePage = () => {
             <Stories isAdmin={isAdmin} />
           </div>
 
-          <div className="w-full sticky top-0 bg-white z-40 px-2 py-2 shadow-md">
+          <div className="w-full bg-white z-10 px-2 py-2 shadow-md sticky top-[64px]">
             <h2 className="text-2xl font-semibold mb-2">Categories</h2>
             <CategorySelector
               selectedCategory={selectedCategory}
@@ -132,11 +132,11 @@ const HomePage = () => {
                   )}
                   itemsPerPage={10}
                   renderItem={(post) => (
-                    <div key={post.post_id} className="relative">
-                      <Link
-                        to={`/post/${post.post_id}`}
-                        className="block bg-white shadow-md rounded-lg overflow-hidden hover:shadow-lg transition-all"
-                      >
+                    <div
+                      key={post.post_id}
+                      className="bg-white shadow-md rounded-lg overflow-hidden hover:shadow-lg transition-all"
+                    >
+                      <Link to={`/post/${post.post_id}`}>
                         <div className="relative w-full h-48 bg-gray-200">
                           {post.banner ? (
                             <img
@@ -155,11 +155,9 @@ const HomePage = () => {
                           )}
                         </div>
                         <div className="p-4 flex flex-col gap-1">
-                          {post.category && (
-                            <span className="text-xs text-gray-500 uppercase font-semibold tracking-wide">
-                              {post.category}
-                            </span>
-                          )}
+                          <span className="text-xs text-gray-500 uppercase font-semibold tracking-wide">
+                            {post.category}
+                          </span>
                           <h2 className="text-lg font-semibold leading-tight line-clamp-2">
                             {post.title}
                           </h2>
@@ -178,46 +176,43 @@ const HomePage = () => {
                             <p className="text-xs text-gray-400">
                               {formatRelativeTime(post.createdAt)}
                             </p>
-                            {post.category && (
-                              <button
-                                title="View Pricing"
-                                className="text-green-600 hover:text-green-800 text-lg"
-                                onClick={(e) => {
-                                  e.preventDefault();
-                                  const categoryObj = categories.find(
-                                    (cat) => cat.key === post.category
-                                  );
-                                  if (categoryObj) {
-                                    let parsed = [];
-                                    try {
-                                      parsed =
-                                        typeof categoryObj.pricing === 'string'
-                                          ? JSON.parse(categoryObj.pricing)
-                                          : categoryObj.pricing || [];
-                                    } catch (err) {
-                                      toast.error('Invalid pricing format');
-                                      return;
-                                    }
-                                    if (parsed.length > 0) {
-                                      setPricing(parsed);
-                                      setIsPricingOpen(true);
-                                    } else {
-                                      toast(
-                                        'No pricing defined for this category'
-                                      );
-                                    }
+                            <button
+                              title="View Pricing"
+                              className="text-green-600 hover:text-green-800 text-lg"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                const categoryObj = categories.find(
+                                  (cat) => cat.key === post.category
+                                );
+                                if (categoryObj) {
+                                  let parsed = [];
+                                  try {
+                                    parsed =
+                                      typeof categoryObj.pricing === 'string'
+                                        ? JSON.parse(categoryObj.pricing)
+                                        : categoryObj.pricing || [];
+                                  } catch (err) {
+                                    toast.error('Invalid pricing format');
+                                    return;
                                   }
-                                }}
-                              >
-                                <div className="bg-black rounded-xl m-1 p-1 w-12 h-12 flex items-center justify-center text-white">
-                                  <i className="fi fi-rr-coins text-2xl" />
-                                </div>
-                              </button>
-                            )}
+                                  if (parsed.length > 0) {
+                                    setPricing(parsed);
+                                    setIsPricingOpen(true);
+                                  } else {
+                                    toast(
+                                      'No pricing defined for this category'
+                                    );
+                                  }
+                                }
+                              }}
+                            >
+                              <div className="bg-black rounded-xl m-1 p-1 w-12 h-12 flex items-center justify-center text-white">
+                                <i className="fi fi-rr-coins text-2xl" />
+                              </div>
+                            </button>
                           </div>
                         </div>
                       </Link>
-
                       {isAdmin && (
                         <div className="absolute top-2 right-2 z-10">
                           <Menu
