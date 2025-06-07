@@ -1,27 +1,30 @@
 import { useEffect, useState, createContext } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { user, gun } from './common/gun';
+import { Toaster } from 'react-hot-toast';
 
 import Navbar from './components/navbar.component';
-import UserAuthForm from './pages/userAuthForm.page';
-import { lookInSessions, storeInSession } from './common/session';
-import { user, gun } from './common/gun';
-
+import BottomNav from './components/BottomNav';
+import ContactWidget from './components/ContactWidget';
 import FeedPage from './pages/FeedPage';
+import SearchPage from './pages/search.page';
+import UserAuthForm from './pages/userAuthForm.page';
 import AdminProvider from './contexts/AdminContext';
 import AdminDashboard from './components/admin/AdminDashboard';
 import AdminPostList from './components/admin/AdminPostList';
 import PostEditModal from './components/PostEditModal';
-import ContactWidget from './components/ContactWidget';
 import PostCard from './components/PostCard';
-import BottomNav from './components/BottomNav';
-import SearchPage from './pages/search.page';
+
+import {
+  storeInSession,
+  lookInSessions,
+  clearSession,
+  logoutUser,
+} from './common/session';
 
 export const UserContext = createContext({
   userAuth: null,
   setUserAuth: () => {},
-  isAdmin: false,
-  isSuperAdmin: false,
-  isVerified: false,
 });
 
 const App = () => {
@@ -32,19 +35,6 @@ const App = () => {
   const isAuthRoute = ['/signin', '/signup'].includes(location.pathname);
 
   useEffect(() => {
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker
-          .register('/sw.js')
-          .then((reg) => console.log('✅ Service worker registered:', reg))
-          .catch((err) => console.error('❌ SW registration failed:', err));
-      });
-    }
-  }, []);
-
-  useEffect(() => {
-    let timeout;
-
     const session = lookInSessions('user');
 
     const completeLogin = (alias, pub, userData) => {
@@ -67,23 +57,17 @@ const App = () => {
       return;
     }
 
-    // Case: session exists in localStorage
     if (session?.access_token && session?.username) {
       setUserAuth(session);
       setLoading(false);
       return;
     }
 
-    // Case: no session, try recalling
-    timeout = setTimeout(() => {
-      if (!user.is) setLoading(false);
-    }, 5000);
-
     user.recall({ localStorage: true });
 
     setTimeout(() => {
-      if (!user.is?.pub) {
-        console.warn('🔒 Not authenticated, resetting...');
+      const pub = user.is?.pub;
+      if (!pub) {
         user.leave();
         setLoading(false);
         return;
@@ -96,7 +80,6 @@ const App = () => {
           return;
         }
 
-        const pub = user.is.pub;
         gun
           .get('user')
           .get(pub)
@@ -107,12 +90,11 @@ const App = () => {
               setLoading(false);
               return;
             }
+
             completeLogin(alias, pub, userData);
           });
       });
     }, 300);
-
-    return () => clearTimeout(timeout);
   }, [location.pathname]);
 
   if (loading) {
@@ -131,8 +113,8 @@ const App = () => {
     <UserContext.Provider value={{ userAuth, setUserAuth }}>
       {userAuth ? (
         <AdminProvider>
-          <BottomNav />
           <Navbar />
+          <BottomNav />
           <ContactWidget />
           <Routes>
             <Route path="/" element={<FeedPage />} />
@@ -158,6 +140,8 @@ const App = () => {
           <Route path="*" element={<Navigate to="/signin" replace />} />
         </Routes>
       )}
+
+      <Toaster position="top-center" />
     </UserContext.Provider>
   );
 };

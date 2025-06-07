@@ -1,20 +1,17 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { createUser, loginUser } from '../common/user';
 
 const AuthForm = () => {
   const [alias, setAlias] = useState('');
   const [pass, setPass] = useState('');
   const [error, setError] = useState('');
-  const [mode, setMode] = useState('login'); // 'login' or 'signup'
-  const navigate = useNavigate();
+  const [mode, setMode] = useState('login');
 
   const handleAuth = () => {
     const action = mode === 'login' ? loginUser : createUser;
-
     action(alias.trim(), pass, (err) => {
       if (err) return setError(err);
-      navigate('/');
+      window.location.href = '/'; // Force reload
     });
   };
 
@@ -36,7 +33,6 @@ const AuthForm = () => {
           onChange={(e) => setAlias(e.target.value)}
           className="w-full px-4 py-3 mb-4 border rounded-md text-right"
         />
-
         <input
           type="password"
           placeholder="סיסמה"

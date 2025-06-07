@@ -14,6 +14,7 @@ const gun = Gun({
 
 // 2. Persistent Gun user (recall from localStorage to fix session issues)
 const user = gun.user().recall({ localStorage: true });
+gun.get('catalogDisplay').get('enabledCategories'); // value = array of category keys
 
 // 3. Handle on-auth
 gun.on('auth', async () => {

@@ -150,6 +150,20 @@ const CategoryModal = ({ isOpen, onClose, category, isEditMode }) => {
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
+        <label className="text-sm font-medium mt-6 block">
+          Parent Category
+        </label>
+        <select
+          className="w-full mt-1 px-3 py-2 border rounded-md"
+          value={parentKey}
+          onChange={(e) => setParentKey(e.target.value)}
+        >
+          <option value="">— None —</option>
+          <option value="flowers">Flowers | פרחים</option>
+          <option value="extracts">Extracts | תמציות</option>
+          <option value="specials">Specials | מיוחדים</option>
+        </select>
+
         <label className="text-sm font-semibold mb-2 block">
           Pricing Tiers (₪)
         </label>

@@ -1,11 +1,11 @@
 // src/pages/search.page.jsx
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { searchPosts } from '../common/search';
-import { fetchParentCategories } from '../common/catalog';
+import { searchPosts, fetchParentCategories } from '../common/search';
 import CategorySelector from '../components/CategorySelector';
 import { useAdmin } from '../contexts/AdminContext';
 import Catalog from '../components/Catalog';
+import FeedPostPreview from '../components/FeedPostPreview';
 
 const SearchPage = () => {
   const { isAdmin } = useAdmin();
@@ -41,7 +41,7 @@ const SearchPage = () => {
   }, [query, selectedParent]);
 
   return (
-    <div className="p-4">
+    <div className="p-4 md:ml-12">
       <div className="mb-4">
         <input
           type="text"
@@ -73,22 +73,13 @@ const SearchPage = () => {
         ))}
       </div>
 
-      <div className="grid gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
         {results.map((post) => (
-          <Link key={post.post_id} to={`/post/${post.post_id}`}>
-            <div className="p-4 border rounded-lg hover:shadow transition">
-              <div className="mb-2">
-                <img
-                  src={post.banner || '../imgs/logo.png'}
-                  alt={post.title}
-                  className="w-full h-40 object-cover rounded-lg"
-                />
-                <p className="text-xs text-gray-400 mb-1">{post.category}</p>
-                <h3 className="text-lg font-semibold">{post.title}</h3>
-                <p className="text-sm line-clamp-2">{post.caption}</p>
-              </div>
-            </div>
-          </Link>
+          <FeedPostPreview
+            key={post.post_id}
+            post={post}
+            className="min-w-[160px] max-w-max"
+          />
         ))}
         {results.length === 0 && query && (
           <p className="text-center text-sm text-gray-500 mt-4">

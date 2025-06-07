@@ -2,11 +2,9 @@
 import { gun, user } from './gun';
 
 export const createUser = (alias, pass, callback) => {
-  const username = alias.toLowerCase();
-
-  user.create(username, pass, async (res) => {
+  user.create(alias, pass, (res) => {
     if (res.err) return callback(res.err);
-    loginUser(username, pass, callback);
+    loginUser(alias, pass, callback); // auto-login
   });
 };
 
@@ -15,23 +13,43 @@ export const loginUser = (alias, pass, callback) => {
     if (res.err) return callback(res.err);
 
     const pub = user.is?.pub;
-    if (!pub) return callback('Missing pub key');
+    if (!pub) return callback('Missing public key');
 
-    // Map alias to pub
-    gun.get('~@' + alias).put(gun.get('~' + pub));
+    user.recall({ localStorage: true }); // Persist session
 
-    const defaultProfile = {
+    user.get('alias').put(alias); // Set alias explicitly
+
+    // Setup profile if it doesn’t exist yet
+    const profileRef = gun.get('user').get(pub).get('profile');
+    profileRef.once((existing) => {
+      if (!existing) {
+        profileRef.put({
+          username: alias,
+          createdAt: new Date().toISOString(),
+          isVerified: false,
+          isSuperAdmin: false,
+          role: 'user',
+          avatar: '',
+          bio: '',
+          orders: {},
+        });
+      }
+    });
+
+    // Save session locally for App.jsx
+    const session = {
       username: alias,
-      createdAt: new Date().toISOString(),
-      isVerified: false,
-      isSuperAdmin: false,
-      role: 'user',
-      bio: '',
-      avatar: '',
-      orders: {}, // ✅ Use object instead of array
+      access_token: pub,
+      profile_img: '',
     };
+    localStorage.setItem('user', JSON.stringify(session));
 
-    gun.get('user').get(pub).get('profile').put(defaultProfile);
     callback(null, user);
   });
+};
+
+export const logoutUser = () => {
+  user.leave();
+  localStorage.removeItem('user');
+  window.location.href = '/signin';
 };

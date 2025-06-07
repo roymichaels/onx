@@ -83,7 +83,7 @@ const Navbar = () => {
 
   return (
     <>
-      <nav className="navbar z-30">
+      <nav className="navbar z-30 mx-6">
         <Link to="/" className="flex-none w-32">
           <img src={logo} className="w-32" alt="Logo" />
         </Link>

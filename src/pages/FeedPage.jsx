@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import AnimationWrapper from '../common/page-animation';
 import { useState, useEffect, useContext } from 'react';
-import { gun, user } from '../common/gun';
+import { gun } from '../common/gun';
 import { UserContext } from '../App';
 import { toast } from 'react-hot-toast';
 import Stories from '../components/StoriesComponent';
@@ -11,7 +11,7 @@ import LoadMore from '../components/LoadMore';
 import { Menu } from '@headlessui/react';
 import { useAdmin } from '../contexts/AdminContext';
 import BackToTop from '../components/BackToTop';
-import BannerComponent from '../components/BannerComponent';
+import FeedPost from '../components/FeedPost';
 
 const normalized = (str) => (str || '').trim().toLowerCase();
 
@@ -63,20 +63,13 @@ const FeedPage = () => {
   }, [userAuth]);
 
   const handleDelete = async (post_id) => {
-    if (!user.is?.pub) return alert('Not authenticated');
     if (!window.confirm('Are you sure you want to delete this post?')) return;
 
     try {
       gun.get('feedposts').get(post_id).put(null);
-      const userPostsRef = gun.get(`user/${user.is.pub}/posts`);
-      userPostsRef.map().on((data, key) => {
-        if (data?.post_id === post_id) {
-          userPostsRef.get(key).put(null);
-        }
-      });
       gun.get(`post/${post_id}`).put(null);
-      setposts((prev) => prev.filter((b) => b.post_id !== post_id));
       toast.success('Post deleted');
+      setposts((prev) => prev.filter((p) => p.post_id !== post_id));
     } catch (err) {
       toast.error('Failed to delete post');
     }
@@ -109,19 +102,6 @@ const FeedPage = () => {
           <div className="flex gap-6 overflow-x-auto py-4 px-2 w-full">
             <Stories isAdmin={isAdmin} />
           </div>
-          <BannerComponent
-            isAdmin={userAuth?.role === 'admin' || userAuth?.isSuperAdmin}
-          />
-
-          {/* <div className="w-full bg-white z-10 px-1 py-1 sticky top-[70px]">
-            <h2 className="text-2xl font-semibold mb-2">Categories</h2>
-            <CategorySelector
-              selectedCategory={selectedCategory}
-              setSelectedCategory={setSelectedCategory}
-              categories={categories}
-              isAdmin={isAdmin}
-            />
-          </div> */}
 
           {filteredposts.length === 0 ? (
             <p className="text-gray-500 text-center col-span-full">
@@ -134,127 +114,7 @@ const FeedPage = () => {
               )}
               itemsPerPage={10}
               wrapperClassName="grid w-full grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
-              renderItem={(post) => (
-                <div key={post.post_id} className="relative">
-                  <Link to={`/post/${post.post_id}`}>
-                    <div className="relative w-full h-48 bg-gray-200">
-                      {post.banner ? (
-                        <img
-                          src={
-                            Array.isArray(post.banner)
-                              ? post.banner[0]?.url || post.banner[0]
-                              : post.banner?.url || post.banner
-                          }
-                          alt={post.title}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-gray-400">
-                          <span>No Banner</span>
-                        </div>
-                      )}
-                    </div>
-                    <div className="p-4 flex flex-col gap-1">
-                      <span className="text-xs text-gray-500 uppercase font-semibold tracking-wide">
-                        {post.category}
-                      </span>
-                      <h2 className="text-lg font-semibold leading-tight line-clamp-2">
-                        {post.title}
-                      </h2>
-                      {post.des && (
-                        <p className="text-gray-600 text-sm line-clamp-3">
-                          {post.des}
-                        </p>
-                      )}
-                      {post.strainType && (
-                        <p className="text-green-700 text-xs font-semibold mt-1">
-                          {post.strainType.charAt(0).toUpperCase() +
-                            post.strainType.slice(1)}
-                        </p>
-                      )}
-                      <div className="flex justify-between items-center mt-2">
-                        <p className="text-xs text-gray-400">
-                          {formatRelativeTime(post.createdAt)}
-                        </p>
-                        <button
-                          title="View Pricing"
-                          className="text-green-600 hover:text-green-800 text-lg"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            const categoryObj = categories.find(
-                              (cat) => cat.key === post.category
-                            );
-                            if (categoryObj) {
-                              let parsed = [];
-                              try {
-                                parsed =
-                                  typeof categoryObj.pricing === 'string'
-                                    ? JSON.parse(categoryObj.pricing)
-                                    : categoryObj.pricing || [];
-                              } catch (err) {
-                                toast.error('Invalid pricing format');
-                                return;
-                              }
-                              if (parsed.length > 0) {
-                                setPricing(parsed);
-                                setIsPricingOpen(true);
-                              } else {
-                                toast('No pricing defined for this category');
-                              }
-                            }
-                          }}
-                        >
-                          <div className="bg-black rounded-xl m-1 p-1 w-12 h-12 flex items-center justify-center text-white">
-                            <i className="fi fi-rr-coins text-2xl" />
-                          </div>
-                        </button>
-                      </div>
-                    </div>
-                  </Link>
-                  {isAdmin && (
-                    <div className="absolute top-2 right-2 z-10">
-                      <Menu
-                        as="div"
-                        className="relative inline-block text-left"
-                      >
-                        <Menu.Button className="text-white text-xl">
-                          ⋯
-                        </Menu.Button>
-                        <Menu.Items className="absolute right-0 mt-2 w-28 origin-top-right bg-white border border-gray-200 divide-y divide-gray-100 rounded-md shadow-lg focus:outline-none z-50">
-                          <div className="px-1 py-1">
-                            <Menu.Item>
-                              {({ active }) => (
-                                <button
-                                  onClick={() => setEditpost(post)}
-                                  className={`${
-                                    active ? 'bg-gray-100' : ''
-                                  } w-full text-left px-3 py-2 text-sm text-gray-700`}
-                                >
-                                  ✏️ Edit
-                                </button>
-                              )}
-                            </Menu.Item>
-                            <Menu.Item>
-                              {({ active }) => (
-                                <button
-                                  onClick={() => handleDelete(post.post_id)}
-                                  className={`${
-                                    active
-                                      ? 'bg-red-100 text-red-600'
-                                      : 'text-red-500'
-                                  } w-full text-left px-3 py-2 text-sm`}
-                                >
-                                  ❌ Delete
-                                </button>
-                              )}
-                            </Menu.Item>
-                          </div>
-                        </Menu.Items>
-                      </Menu>
-                    </div>
-                  )}
-                </div>
-              )}
+              renderItem={(post) => <FeedPost key={post.post_id} post={post} />}
             />
           )}
 

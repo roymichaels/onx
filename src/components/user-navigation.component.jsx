@@ -4,7 +4,7 @@ import { useContext } from 'react';
 import { UserContext } from '../App';
 import { user } from '../common/gun';
 import { useAdmin } from '../contexts/AdminContext';
-import { logoutUser } from '../common/session';
+import { logoutUser } from '../common/user'; // ✅ CORRECT
 
 const UserNavigationPanel = () => {
   const {
