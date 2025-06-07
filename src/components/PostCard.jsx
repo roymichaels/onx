@@ -5,9 +5,9 @@ import { UserContext } from '../App';
 import { useAdmin } from '../contexts/AdminContext';
 import { Menu } from '@headlessui/react';
 import PostEditModal from './PostEditModal';
-import Stories from './StoriesComponent';
 import { toast } from 'react-hot-toast';
 import { fetchPost } from '../common/post';
+import FeedPost from './FeedPost';
 
 const formatRelativeTime = (dateString) => {
   const now = new Date();
@@ -52,8 +52,12 @@ const PostCard = () => {
 
   useEffect(() => {
     fetchPost(id, (data) => {
-      if (data) setpostData(data);
-      else console.warn('Post not found:', id);
+      if (data) {
+        console.log('Fetched post:', data); // ✅ debug here
+        setpostData(data);
+      } else {
+        console.warn('Post not found:', id);
+      }
     });
   }, [id]);
 
@@ -66,25 +70,13 @@ const PostCard = () => {
     <div className="w-full flex justify-center py-8 px-4">
       <div className="bg-white w-full max-w-[768px] rounded-xl shadow-lg overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-          <div className="flex items-center gap-4">
-            <img
-              src="https://red-definite-wolf-677.mypinata.cloud/ipfs/QmS6Vt54RqeW5jqjhhXbravSKvtFJY2R1HZupu1LirebuK"
-              alt="Profile"
-              className="w-11 h-11 rounded-full object-cover"
-            />
-            <div className="text-sm">
-              <p className="font-bold text-xl">{postData.authorUsername}</p>
-              <p className="font-semibold">@TheCongress</p>
-              <p className="text-gray-400 text-xs">{formattedDate}</p>
-            </div>
-          </div>
+        <div className="flex items-center justify-between">
           {adminChecked && isAdmin && (
             <Menu as="div" className="relative inline-block text-left z-10">
               <Menu.Button className="text-gray-500 hover:text-black transition">
                 <i className="fi fi-rr-menu-dots text-xl"></i>
               </Menu.Button>
-              <Menu.Items className="absolute right-0 mt-2 w-28 origin-top-right bg-white border border-gray-200 divide-y divide-gray-100 rounded-md shadow-lg">
+              <Menu.Items className="absolute right-0 mt-2 w-28 origin-top-right bg-white divide-y divide-gray-100 rounded-md shadow-lg">
                 <div className="px-1 py-1">
                   <Menu.Item>
                     {({ active }) => (
@@ -116,87 +108,13 @@ const PostCard = () => {
           )}
         </div>
 
-        {/* Banner */}
-        <div className="w-full aspect-square bg-gray-100">
-          {Array.isArray(postData.banner) &&
-            postData.banner[0]?.url &&
-            (postData.banner[0].type === 'video' ? (
-              <video
-                src={postData.banner[0].url}
-                controls
-                playsInline
-                controlsList="nodownload"
-                preload="metadata"
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <img
-                src={postData.banner[0].url}
-                alt="Post"
-                className="w-full h-full object-cover"
-              />
-            ))}
-        </div>
-
-        <hr className="my-4" />
-        <Stories dataPath={`post/${id}/stories`} isAdmin={isAdmin} />
-        <hr className="my-4" />
-
-        {postData.category && (
-          <div className="px-4 pt-4">
-            <span className="text-xs text-gray-500 uppercase font-semibold tracking-wide">
-              {postData.category}
-            </span>
-          </div>
-        )}
-
-        <div className="px-4 pt-2">
-          <h2 className="text-2xl font-bold">{postData.title}</h2>
-        </div>
-
-        {postData.des && (
-          <div className="px-4 pt-2">
-            <p className="text-gray-700">{postData.des}</p>
-          </div>
-        )}
-
-        {postData.strainType && (
-          <div className="px-4 pt-4">
-            <span className="text-xs text-gray-500 uppercase font-semibold tracking-wide">
-              {postData.strainType.charAt(0).toUpperCase() +
-                postData.strainType.slice(1)}
-            </span>
-          </div>
-        )}
-
-        {pricing.length > 0 && (
-          <div className="px-4 pt-2">
-            <button
-              onClick={() => setIsPricingOpen(true)}
-              className="btn-light text-sm border text-blue-600 border-blue-400 px-3 py-1 rounded hover:bg-blue-50 transition"
-            >
-              הצג טווחי מחירים
-            </button>
-          </div>
-        )}
-
-        {postData.caption && (
-          <div className="px-4 pt-2">
-            <div
-              className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap break-words"
-              dir="rtl"
-              dangerouslySetInnerHTML={{
-                __html: postData.caption
-                  .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-                  .replace(
-                    /\[(.*?)\]\((.*?)\)/g,
-                    '<a href="$2" class="text-blue-600 underline" target="_blank" rel="noopener noreferrer">$1</a>'
-                  )
-                  .replace(/\n/g, '<br />'),
-              }}
-            ></div>
-          </div>
-        )}
+        {/* Post content */}
+        <FeedPost
+          post={postData}
+          isAdmin={isAdmin}
+          onEdit={(p) => setEditpostData(p)}
+          onDelete={handleDelete}
+        />
 
         <div className="px-4 py-3 text-right">
           <p className="text-xs text-gray-500">{formattedDate}</p>

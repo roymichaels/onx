@@ -114,7 +114,15 @@ const FeedPage = () => {
               )}
               itemsPerPage={10}
               wrapperClassName="grid w-full grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
-              renderItem={(post) => <FeedPost key={post.post_id} post={post} />}
+              renderItem={(post) => (
+                <FeedPost
+                  key={post.post_id}
+                  post={post}
+                  isAdmin={isAdmin}
+                  onEdit={(post) => setEditpost(post)}
+                  onDelete={handleDelete}
+                />
+              )}
             />
           )}
 

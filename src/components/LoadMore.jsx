@@ -26,7 +26,7 @@ const LoadMore = ({
       {visibleItems.length < items.length && (
         <button
           onClick={() => setVisibleCount((prev) => prev + itemsPerPage)}
-          className="mt-6 px-4 py-2 mx-auto bg-black text-white rounded hover:bg-gray-800 transition col-span-full md:mb-24"
+          className="mt-6 px-4 py-2 mx-auto bg-black text-white rounded hover:bg-gray-800 transition col-span-full mb-24"
         >
           Load More
         </button>
