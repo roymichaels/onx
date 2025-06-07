@@ -131,6 +131,7 @@ const App = () => {
     <UserContext.Provider value={{ userAuth, setUserAuth }}>
       {userAuth ? (
         <AdminProvider>
+          <BottomNav />
           <Navbar />
           <ContactWidget />
           <Routes>
@@ -157,7 +158,6 @@ const App = () => {
           <Route path="*" element={<Navigate to="/signin" replace />} />
         </Routes>
       )}
-      <BottomNav />
     </UserContext.Provider>
   );
 };
