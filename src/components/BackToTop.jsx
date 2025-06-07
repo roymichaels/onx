@@ -19,7 +19,7 @@ const BackToTop = () => {
   return (
     <button
       onClick={scrollToTop}
-      className="fixed bottom-8 left-6 text-4xl p-3 rounded-full shadow-lg z-50 hover:bg-gray-800 transition"
+      className="fixed bottom-20 left-6 text-4xl p-3 rounded-full shadow-lg z-50 hover:bg-gray-800 transition"
       title="Back to Top"
     >
       ⬆️

@@ -3,7 +3,7 @@ import { useEffect, useState, useRef } from 'react';
 
 const LoadMore = ({
   items = [],
-  itemsPerPage = 9,
+  itemsPerPage = 6,
   renderItem,
   wrapperClassName = 'flex flex-col gap-6',
 }) => {
@@ -26,7 +26,7 @@ const LoadMore = ({
       {visibleItems.length < items.length && (
         <button
           onClick={() => setVisibleCount((prev) => prev + itemsPerPage)}
-          className="mt-6 px-4 py-2 mx-auto bg-black text-white rounded hover:bg-gray-800 transition col-span-full"
+          className="mt-6 px-4 py-2 mx-auto bg-black text-white rounded hover:bg-gray-800 transition col-span-full md:mb-24"
         >
           Load More
         </button>

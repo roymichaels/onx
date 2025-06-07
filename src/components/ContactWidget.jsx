@@ -21,7 +21,7 @@ const ContactWidget = () => {
   ];
 
   return (
-    <div className="fixed bottom-6 right-6 flex flex-col items-end gap-3 z-50">
+    <div className="fixed bottom-24 right-6 flex flex-col items-end gap-3 z-50">
       {isOpen &&
         contacts.map((contact, index) => (
           <a

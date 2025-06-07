@@ -11,6 +11,7 @@ import LoadMore from '../components/LoadMore';
 import { Menu } from '@headlessui/react';
 import { useAdmin } from '../contexts/AdminContext';
 import BackToTop from '../components/BackToTop';
+import BannerComponent from '../components/BannerComponent';
 
 const normalized = (str) => (str || '').trim().toLowerCase();
 
@@ -25,7 +26,7 @@ const formatRelativeTime = (dateString) => {
   return date.toLocaleDateString();
 };
 
-const HomePage = () => {
+const FeedPage = () => {
   const [isPricingOpen, setIsPricingOpen] = useState(false);
   const [pricing, setPricing] = useState([]);
   const { isAdmin } = useAdmin();
@@ -108,8 +109,11 @@ const HomePage = () => {
           <div className="flex gap-6 overflow-x-auto py-4 px-2 w-full">
             <Stories isAdmin={isAdmin} />
           </div>
+          <BannerComponent
+            isAdmin={userAuth?.role === 'admin' || userAuth?.isSuperAdmin}
+          />
 
-          <div className="w-full bg-white z-10 px-1 py-1 sticky top-[70px]">
+          {/* <div className="w-full bg-white z-10 px-1 py-1 sticky top-[70px]">
             <h2 className="text-2xl font-semibold mb-2">Categories</h2>
             <CategorySelector
               selectedCategory={selectedCategory}
@@ -117,7 +121,7 @@ const HomePage = () => {
               categories={categories}
               isAdmin={isAdmin}
             />
-          </div>
+          </div> */}
 
           {filteredposts.length === 0 ? (
             <p className="text-gray-500 text-center col-span-full">
@@ -341,4 +345,4 @@ const HomePage = () => {
   );
 };
 
-export default HomePage;
+export default FeedPage;

@@ -28,6 +28,10 @@ export default {
         inter: ["'Inter'", 'sans-serif'],
         gelasio: ["'Gelasio'", 'serif'],
       },
+      transitionProperty: {
+        height: 'height',
+        spacing: 'margin, padding',
+      },
     },
   },
   plugins: [],

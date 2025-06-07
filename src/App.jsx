@@ -6,13 +6,15 @@ import UserAuthForm from './pages/userAuthForm.page';
 import { lookInSessions, storeInSession } from './common/session';
 import { user, gun } from './common/gun';
 
-import HomePage from './pages/home.page';
+import FeedPage from './pages/FeedPage';
 import AdminProvider from './contexts/AdminContext';
 import AdminDashboard from './components/admin/AdminDashboard';
 import AdminPostList from './components/admin/AdminPostList';
 import PostEditModal from './components/PostEditModal';
 import ContactWidget from './components/ContactWidget';
 import PostCard from './components/PostCard';
+import BottomNav from './components/BottomNav';
+import SearchPage from './pages/search.page';
 
 export const UserContext = createContext({
   userAuth: null,
@@ -132,7 +134,9 @@ const App = () => {
           <Navbar />
           <ContactWidget />
           <Routes>
-            <Route path="/" element={<HomePage />} />
+            <Route path="/" element={<FeedPage />} />
+            <Route path="/search" element={<SearchPage />} />
+            <Route path="/feed" element={<FeedPage />} />
             <Route path="/admin" element={<AdminDashboard />} />
             <Route path="/admin/posts" element={<AdminPostList />} />
             <Route path="/editor" element={<PostEditModal />} />
@@ -153,6 +157,7 @@ const App = () => {
           <Route path="*" element={<Navigate to="/signin" replace />} />
         </Routes>
       )}
+      <BottomNav />
     </UserContext.Provider>
   );
 };
