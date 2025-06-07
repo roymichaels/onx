@@ -17,6 +17,14 @@ const Navbar = () => {
   const [userNavPanel, setUserNavPanel] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isStorePostlistUser, setIsStorePostlistUser] = useState(false);
+  function stringToColor(str) {
+    let hash = 0;
+    for (let i = 0; i < str.length; i++) {
+      hash = str.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    const hue = Math.abs(hash) % 360;
+    return `hsl(${hue}, 70%, 60%)`;
+  }
 
   const ADMIN_USERNAMES = import.meta.env.VITE_ADMIN_USERNAMES.split(',').map(
     (username) => username.trim()
@@ -24,7 +32,7 @@ const Navbar = () => {
   const STORE_POSTLIST_USERNAME = import.meta.env.VITE_STORE_POSTLIST_USERNAME; // Store postlist username from .env
 
   const {
-    userAuth: { access_token, profile_img } = {}, // fallback to empty object to avoid destructure errors
+    userAuth: { username, access_token, profile_img } = {}, // fallback to empty object to avoid destructure errors
   } = useContext(UserContext);
 
   const navigate = useNavigate();
@@ -75,7 +83,7 @@ const Navbar = () => {
 
   return (
     <>
-      <nav className="navbar">
+      <nav className="navbar z-30">
         <Link to="/" className="flex-none w-32">
           <img src={logo} className="w-32" alt="Logo" />
         </Link>
@@ -99,11 +107,22 @@ const Navbar = () => {
                 onBlur={handleBlur}
               >
                 <button className="w-12 h-12 mt-1">
-                  <img
-                    src={profile_img}
-                    alt="profile img"
-                    className="w-full h-full object-cover rounded-full"
-                  />
+                  {profile_img ? (
+                    <img
+                      src={profile_img}
+                      alt="profile img"
+                      className="w-full h-full object-cover rounded-full"
+                    />
+                  ) : (
+                    <div
+                      className="w-full h-full rounded-full flex items-center justify-center text-white font-bold text-xl uppercase"
+                      style={{
+                        backgroundColor: stringToColor(user?.is?.alias || 'U'),
+                      }}
+                    >
+                      {username?.slice(0, 2) || { username }}
+                    </div>
+                  )}
                 </button>
                 {userNavPanel ? <UserNavigationPanel /> : ''}
               </div>

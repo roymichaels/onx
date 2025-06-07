@@ -1,53 +1,57 @@
-import Gun from 'gun/gun';
-import SEA from 'gun/sea';
-import 'gun/lib/radix';
-import 'gun/lib/radisk';
-import 'gun/lib/store';
-import 'gun/lib/rindexed'; // IndexedDB support
-import 'gun/lib/webrtc';
+// src/common/gun.js
+import Gun from 'gun';
+import 'gun/sea';
+import 'gun/axe';
 
-export const gun = Gun({
+// 1. Initialize Gun with multiple peers
+const gun = Gun({
   peers: [
-    'https://localhost.com/gun',
+    'http://localhost:8765/gun',
     'https://gun-manhattan.herokuapp.com/gun',
   ],
-  radisk: true,
-  localStorage: false,
+  axe: false,
 });
 
-const user = gun.user().recall({ sessionStorage: true });
+// 2. Persistent Gun user (recall from localStorage to fix session issues)
+const user = gun.user().recall({ localStorage: true });
 
-export { user, SEA };
+// 3. Handle on-auth
+gun.on('auth', async () => {
+  const alias = await user.get('alias');
+  console.log(`✅ Signed in as: ${alias}`);
+});
 
+export { gun, user };
+
+// Make globally accessible for debug
 window.gun = gun;
-window.Gun = gun;
+window.user = user;
+window.Gun = Gun;
 
-// 🧠 In-memory cache
+// 🧠 Caches
 const postCache = new Map();
 const userCache = new Map();
 
-// ✅ Map alias to pub
 export const mapAliasToPub = (alias, pub) => {
   if (!alias || !pub) return;
   gun.get(`~@${alias}`).put(`~${pub}`);
 };
 
-// ✅ Add/Remove categories
 export const addCategoryToUser = (pub, category) => {
   const clean = (category || '').trim().toLowerCase();
   if (!clean) return;
-  gun.get(`categories`).get(clean).put(true);
+  gun.get('categories').get(clean).put(true);
 };
 
 export const removeCategoryFromUser = (pub, category) => {
   const clean = (category || '').trim().toLowerCase();
-  const ref = gun.get(`categories`).get(clean);
+  const ref = gun.get('categories').get(clean);
   ref.put(false);
   setTimeout(() => ref.put(null), 500);
 };
 
 export const fetchUserCategories = (pub, callback) => {
-  const ref = gun.get(`categories`);
+  const ref = gun.get('categories');
   const categories = new Set();
   ref.map().on((val, key) => {
     if (val === true) categories.add(key);
@@ -55,7 +59,6 @@ export const fetchUserCategories = (pub, callback) => {
   setTimeout(() => callback(Array.from(categories)), 300);
 };
 
-// ✅ Post Fetch with Smart Cache
 export const fetchPost = async (id, setPostData) => {
   if (postCache.has(id)) {
     setPostData(postCache.get(id));
@@ -84,13 +87,11 @@ export const fetchPost = async (id, setPostData) => {
   });
 };
 
-// ✅ Permission Check
 export const canUserViewContent = (content) => {
   const currentUser = user.is;
   return !content.isUserVerified || currentUser?.verified;
 };
 
-// ✅ Fetch Posts by User (Scoped)
 export const fetchPostsByUser = (alias, callback) => {
   gun.get(`~@${alias}`).once((node) => {
     const pubKey = Object.keys(node).find((k) => k.startsWith('~'));
@@ -102,7 +103,6 @@ export const fetchPostsByUser = (alias, callback) => {
       .map()
       .on((data) => {
         if (!data?.post_id) return;
-
         const postId = data.post_id;
 
         gun.get(`post/${postId}`).once((postData) => {
@@ -131,7 +131,6 @@ export const fetchPostsByUser = (alias, callback) => {
   });
 };
 
-// ✅ Clear Smart Cache for updates
 export const clearGunCache = () => {
   postCache.clear();
   userCache.clear();

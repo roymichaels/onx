@@ -1,83 +1,37 @@
-import { gun } from './gun';
-import { v4 as uuid } from 'uuid';
+// src/common/user.js
+import { gun, user } from './gun';
 
-const USERS_KEY = 'users';
+export const createUser = (alias, pass, callback) => {
+  const username = alias.toLowerCase();
 
-export const createUserIfNotExists = async (
-  uid,
-  email,
-  displayName = '',
-  avatar = ''
-) => {
-  return new Promise((resolve, reject) => {
-    const userRef = gun.get(USERS_KEY).get(uid);
-
-    userRef.once((existing) => {
-      if (existing && existing.uid) {
-        // User already exists
-        resolve(existing);
-      } else {
-        const newUser = {
-          uid,
-          email,
-          displayName,
-          avatar,
-          isVerified: false,
-          isSuperAdmin: false,
-          role: 'user',
-          orders: [],
-          createdAt: Date.now(),
-        };
-
-        userRef.put(newUser, (ack) => {
-          if (ack.err) {
-            reject(ack.err);
-          } else {
-            resolve(newUser);
-          }
-        });
-      }
-    });
+  user.create(username, pass, async (res) => {
+    if (res.err) return callback(res.err);
+    loginUser(username, pass, callback);
   });
 };
 
-export const getUser = (uid) => {
-  return new Promise((resolve, reject) => {
-    if (!uid) return resolve(null);
-    gun
-      .get(USERS_KEY)
-      .get(uid)
-      .once((data) => {
-        resolve(data || null);
-      });
-  });
-};
+export const loginUser = (alias, pass, callback) => {
+  user.auth(alias, pass, async (res) => {
+    if (res.err) return callback(res.err);
 
-export const updateUserField = (uid, updates = {}) => {
-  return new Promise((resolve, reject) => {
-    if (!uid || !updates || typeof updates !== 'object')
-      return reject('Invalid input');
-    gun
-      .get(USERS_KEY)
-      .get(uid)
-      .put(updates, (ack) => {
-        if (ack.err) reject(ack.err);
-        else resolve(true);
-      });
-  });
-};
+    const pub = user.is?.pub;
+    if (!pub) return callback('Missing pub key');
 
-export const getAllUsers = () => {
-  return new Promise((resolve) => {
-    const result = [];
-    gun
-      .get(USERS_KEY)
-      .map()
-      .once((user, uid) => {
-        if (user && uid && user.uid) result.push({ ...user, uid });
-      });
+    // Map alias to pub
+    gun.get('~@' + alias).put(gun.get('~' + pub));
 
-    // Add delay to allow GUN to fetch all
-    setTimeout(() => resolve(result), 1000);
+    const defaultProfile = {
+      username: alias,
+      createdAt: new Date().toISOString(),
+      isVerified: false,
+      isSuperAdmin: false,
+      role: 'user',
+      bio: '',
+      avatar: '',
+      orders: {}, // ✅ Use object instead of array
+    };
+
+    gun.get('user').get(pub).get('profile').put(defaultProfile);
+    callback(null, user);
   });
 };

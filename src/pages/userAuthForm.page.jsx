@@ -1,186 +1,73 @@
-import { useContext, useRef } from 'react';
-import { useNavigate, Link, Navigate } from 'react-router-dom';
-import { Toaster, toast } from 'react-hot-toast';
-import { storeInSession } from '../common/session';
-import { UserContext } from '../App';
-import { gun, user, SEA } from '../common/gun';
-import AnimationWrapper from '../common/page-animation';
-import InputBox from '../components/input.component';
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { createUser, loginUser } from '../common/user';
 
-const generateProfileImageURL = () => {
-  const collections = ['adventurer', 'avataaars', 'bottts', 'micah'];
-  const names = ['Alex', 'Jamie', 'Taylor', 'Jordan', 'Casey'];
-  const collection =
-    collections[Math.floor(Math.random() * collections.length)];
-  const seed = names[Math.floor(Math.random() * names.length)];
-  return `https://api.dicebear.com/6.x/${collection}/svg?seed=${seed}`;
-};
-
-const UserAuthForm = ({ type }) => {
-  const formRef = useRef();
+const AuthForm = () => {
+  const [alias, setAlias] = useState('');
+  const [pass, setPass] = useState('');
+  const [error, setError] = useState('');
+  const [mode, setMode] = useState('login'); // 'login' or 'signup'
   const navigate = useNavigate();
-  const { userAuth, setUserAuth } = useContext(UserContext);
 
-  const checkAliasExists = async (alias) => {
-    return new Promise((resolve) => {
-      gun
-        .get('~@' + alias)
-        .get(alias)
-        .once((data) => {
-          const exists = typeof data === 'string' && data.startsWith('~');
-          resolve(exists);
-        });
+  const handleAuth = () => {
+    const action = mode === 'login' ? loginUser : createUser;
+
+    action(alias.trim(), pass, (err) => {
+      if (err) return setError(err);
+      navigate('/');
     });
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    const form = formRef.current;
-    if (!form) return toast.error('Form error');
+  return (
+    <div
+      dir="rtl"
+      className="min-h-screen bg-white flex flex-col justify-center items-center px-4"
+    >
+      <div className="w-full max-w-xs text-center">
+        <h1 className="text-3xl font-bold mb-4 text-black">ברוכים הבאים</h1>
+        <p className="text-sm text-gray-600 mb-6">
+          {mode === 'login' ? 'התחבר לחשבון שלך' : 'צור חשבון חדש'}
+        </p>
 
-    const formData = new FormData(form);
-    const rawUsername = formData.get('username');
-    const password = formData.get('password');
+        <input
+          type="text"
+          placeholder="שם משתמש"
+          value={alias}
+          onChange={(e) => setAlias(e.target.value)}
+          className="w-full px-4 py-3 mb-4 border rounded-md text-right"
+        />
 
-    if (!rawUsername || rawUsername.length < 3)
-      return toast.error('Username too short');
-    if (!password || password.length < 6)
-      return toast.error('Password too short');
+        <input
+          type="password"
+          placeholder="סיסמה"
+          value={pass}
+          onChange={(e) => setPass(e.target.value)}
+          className="w-full px-4 py-3 mb-4 border rounded-md text-right"
+        />
 
-    const username = rawUsername.toLowerCase();
+        {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
 
-    if (type === 'sign-up') {
-      const aliasExists = await checkAliasExists(username);
-      if (aliasExists) return toast.error('Username already taken');
-
-      user.create(username, password, (ack) => {
-        if (ack.err) return toast.error('Signup error: ' + ack.err);
-
-        user.auth(username, password, async (authAck) => {
-          if (authAck.err) return toast.error('Auth failed after signup');
-
-          const pub = user.is?.pub;
-          if (!pub) return toast.error('Signup failed: pub missing');
-
-          const profile_img = generateProfileImageURL();
-
-          gun
-            .get('~@' + username)
-            .get(username)
-            .put('~' + pub);
-          user.get('alias').put(username);
-          user.get('profile_img').put(profile_img);
-          user.get('profile').put({
-            username,
-            profile_img,
-            createdAt: new Date().toISOString(),
-          });
-
-          const profile = { username, access_token: pub, profile_img };
-          storeInSession('user', profile);
-          setUserAuth(profile);
-          toast.success('Signup complete');
-          navigate('/');
-        });
-      });
-    } else {
-      // Sign-in logic
-      gun
-        .get('~@' + username)
-        .get(username)
-        .once((pub) => {
-          if (!pub || !pub.startsWith('~')) {
-            return toast.error('User not found');
-          }
-
-          user.auth(username, password, (ack) => {
-            if (ack.err) {
-              console.error('Auth failed:', ack.err);
-              return toast.error('Invalid credentials');
-            }
-
-            const loggedInPub = user.is?.pub;
-            if (loggedInPub !== pub.slice(1)) {
-              return toast.error('Mismatch in public key');
-            }
-
-            user.get('profile_img').once((profile_img) => {
-              const profile = {
-                username,
-                access_token: loggedInPub,
-                profile_img: profile_img || '',
-              };
-              storeInSession('user', profile);
-              setUserAuth(profile);
-              toast.success('Logged in');
-              navigate('/');
-            });
-          });
-        });
-    }
-  };
-
-  return userAuth?.access_token ? (
-    <Navigate to="/" />
-  ) : (
-    <AnimationWrapper keyValue={type}>
-      <section className="h-cover flex items-center justify-center">
-        <Toaster />
-        <form
-          ref={formRef}
-          className="w-[80%] max-w-[400px]"
-          onSubmit={handleSubmit}
+        <button
+          onClick={handleAuth}
+          className="w-full bg-black text-white py-3 rounded-md mb-2"
         >
-          <h1 className="text-4xl font-gelasio capitalize text-center mb-24">
-            {type === 'sign-in' ? 'ברוך הבא' : 'הצטרף אלינו היום'}
-          </h1>
+          {mode === 'login' ? 'כניסה' : 'הרשמה'}
+        </button>
 
-          <InputBox
-            name="username"
-            type="text"
-            placeholder="Username"
-            icon="fi-rr-user"
-            autoComplete="username"
-          />
-          <InputBox
-            name="password"
-            type="password"
-            placeholder="Password"
-            icon="fi-rr-key"
-            autoComplete="current-password"
-          />
-
-          <button className="btn-dark center mt-14" type="submit">
-            {type.replace('-', ' ')}
-          </button>
-
-          <p className="mt-6 text-dark-grey text-xl text-center">
-            {type === 'sign-in' ? (
-              <>
-                אין לך משתמש?
-                <Link
-                  to="/signup"
-                  className="mr-2 underline text-black text-xl ml-1"
-                >
-                  הצטרף אלינו היום
-                </Link>
-              </>
-            ) : (
-              <>
-                כבר נרשמת?
-                <Link
-                  to="/signin"
-                  className="underline mr-2 text-black text-xl ml-1"
-                >
-                  לחץ להתחברות
-                </Link>
-              </>
-            )}
-          </p>
-        </form>
-      </section>
-    </AnimationWrapper>
+        <p
+          className="text-sm text-gray-500 mt-2 underline cursor-pointer"
+          onClick={() => {
+            setError('');
+            setMode(mode === 'login' ? 'signup' : 'login');
+          }}
+        >
+          {mode === 'login'
+            ? 'אין לך חשבון? לחץ להרשמה'
+            : 'כבר יש לך חשבון? לחץ לכניסה'}
+        </p>
+      </div>
+    </div>
   );
 };
 
-export default UserAuthForm;
+export default AuthForm;

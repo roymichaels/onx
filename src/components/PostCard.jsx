@@ -7,6 +7,7 @@ import { Menu } from '@headlessui/react';
 import PostEditModal from './PostEditModal';
 import Stories from './StoriesComponent';
 import { toast } from 'react-hot-toast';
+import { fetchPost } from '../common/post';
 
 const formatRelativeTime = (dateString) => {
   const now = new Date();
@@ -19,7 +20,7 @@ const formatRelativeTime = (dateString) => {
   return date.toLocaleDateString();
 };
 
-const PostPostCard = () => {
+const PostCard = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { isAdmin, adminChecked } = useAdmin();
@@ -50,55 +51,10 @@ const PostPostCard = () => {
   };
 
   useEffect(() => {
-    const fetchPost = async () => {
-      await user.recall({ sessionStorage: true });
-
-      gun.get(`post/${id}`).once((meta) => {
-        if (!meta || typeof meta !== 'object') {
-          console.warn('Post not found or malformed:', meta);
-          return;
-        }
-
-        const banner = Array.isArray(meta.banner)
-          ? meta.banner
-          : [
-              {
-                url:
-                  typeof meta.banner === 'string'
-                    ? meta.banner
-                    : meta.banner?.url || '',
-                type: meta.banner?.endsWith('.mp4') ? 'video' : 'image',
-              },
-            ];
-
-        setpostData({
-          ...meta,
-          banner,
-          title: meta.title || '',
-          des: meta.des || '',
-          caption: meta.caption || '',
-          category: meta.category || '',
-          authorUsername: meta.authorUsername || 'הקונגרס הציוני',
-          createdAt: meta.createdAt || new Date().toISOString(),
-        });
-
-        // Load pricing
-        gun
-          .get(`pricing/${meta.category}`)
-          .map()
-          .once((tier) => {
-            if (tier && tier.id) {
-              setPricing((prev) => {
-                const exists = prev.find((t) => t.id === tier.id);
-                if (exists) return prev;
-                return [...prev, tier];
-              });
-            }
-          });
-      });
-    };
-
-    fetchPost();
+    fetchPost(id, (data) => {
+      if (data) setpostData(data);
+      else console.warn('Post not found:', id);
+    });
   }, [id]);
 
   if (!postData)
@@ -302,4 +258,4 @@ const PostPostCard = () => {
   );
 };
 
-export default PostPostCard;
+export default PostCard;
