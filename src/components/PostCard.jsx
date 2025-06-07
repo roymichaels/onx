@@ -68,7 +68,7 @@ const PostCard = () => {
 
   return (
     <div className="w-full flex justify-center py-8 px-4">
-      <div className="bg-white w-full max-w-[768px] rounded-xl shadow-lg overflow-hidden">
+      <div className="bg-white w-full max-w-[540px] mx-auto rounded-xl shadow-lg overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between">
           {adminChecked && isAdmin && (

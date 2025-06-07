@@ -84,8 +84,8 @@ const Navbar = () => {
   return (
     <>
       <nav className="navbar z-30 ">
-        <Link to="/" className="flex-none w-32 mx-6">
-          <img src={logo} className="w-32" alt="Logo" />
+        <Link to="/" className="flex-none w-32 ">
+          <img src={logo} className="w-32 md:mx-6" alt="Logo" />
         </Link>
 
         {access_token ? (

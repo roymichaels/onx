@@ -1,5 +1,6 @@
 import { useEffect, useState, createContext } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+
 import { user, gun } from './common/gun';
 import { Toaster } from 'react-hot-toast';
 
@@ -7,7 +8,7 @@ import Navbar from './components/navbar.component';
 import BottomNav from './components/BottomNav';
 import ContactWidget from './components/ContactWidget';
 import FeedPage from './pages/FeedPage';
-import SearchPage from './pages/search.page';
+import SearchPage from './pages/SearchPage'; // ✅ Correct casing
 import UserAuthForm from './pages/userAuthForm.page';
 import AdminProvider from './contexts/AdminContext';
 import AdminDashboard from './components/admin/AdminDashboard';
@@ -52,17 +53,20 @@ const App = () => {
       setLoading(false);
     };
 
+    // Allow auth routes to load without user session
     if (isAuthRoute) {
       setLoading(false);
       return;
     }
 
+    // Session already exists
     if (session?.access_token && session?.username) {
       setUserAuth(session);
       setLoading(false);
       return;
     }
 
+    // Fallback to GUN recall
     user.recall({ localStorage: true });
 
     setTimeout(() => {
@@ -140,7 +144,6 @@ const App = () => {
           <Route path="*" element={<Navigate to="/signin" replace />} />
         </Routes>
       )}
-
       <Toaster position="top-center" />
     </UserContext.Provider>
   );

@@ -5,8 +5,8 @@ const BottomNav = () => {
   const { pathname } = useLocation();
 
   const tabs = [
-    { label: 'Feed', icon: 'fi fi-rr-home', path: '/' },
-    { label: 'Search', icon: 'fi fi-rr-search', path: '/search' },
+    { label: 'פיד', icon: 'fi fi-rr-home', path: '/' },
+    { label: 'חיפוש', icon: 'fi fi-rr-search', path: '/search' },
     // You can add more tabs here if needed
   ];
 
@@ -18,10 +18,10 @@ const BottomNav = () => {
           <Link
             key={tab.path}
             to={tab.path}
-            className={`flex flex-col items-center justify-center w-full py-4 ${
+            className={`flex flex-col items-center justify-center w-full font-semibold py-4 ${
               pathname === tab.path
-                ? 'text-black font-bold bg-gray-100'
-                : 'text-gray-400'
+                ? 'text-black  font-black bg-gray-100'
+                : 'text-gray-400 '
             }`}
           >
             <i className={`${tab.icon} text-xl mb-1`}></i>
@@ -36,10 +36,10 @@ const BottomNav = () => {
             key={tab.path}
             to={tab.path}
             className={`flex flex-col items-center text-sm ${
-              pathname === tab.path ? 'text-black' : 'text-gray-400'
+              pathname === tab.path ? 'text-black font-bold' : 'text-gray-400'
             }`}
           >
-            <i className={`${tab.icon} text-xl`}></i>
+            <i className={`${tab.icon} text-xl mb-1`}></i>
             {tab.label}
           </Link>
         ))}
