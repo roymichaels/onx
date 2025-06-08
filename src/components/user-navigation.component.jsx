@@ -2,24 +2,23 @@ import { Link, useNavigate } from 'react-router-dom';
 import AnimationWrapper from '../common/page-animation';
 import { useContext } from 'react';
 import { UserContext } from '../App';
-import { user } from '../common/gun';
 import { useAdmin } from '../contexts/AdminContext';
-import { logoutUser } from '../common/user'; // ✅ CORRECT
+import { logoutUser } from '../common/user';
 
 const UserNavigationPanel = () => {
-  const {
-    userAuth: { username, profile_img },
-    setUserAuth,
-  } = useContext(UserContext);
-  const { isAdmin } = useAdmin();
+  const { userAuth = {}, setUserAuth } = useContext(UserContext);
+  const { isAdmin, isSuperAdmin } = useAdmin();
   const navigate = useNavigate();
+
+  const { username = '', profile_img = '' } = userAuth;
 
   const signOutUser = () => {
     logoutUser();
     setUserAuth({});
     navigate('/signin?t=' + Date.now(), { replace: true });
   };
-  function stringToColor(str) {
+
+  function stringToColor(str = '') {
     let hash = 0;
     for (let i = 0; i < str.length; i++) {
       hash = str.charCodeAt(i) + ((hash << 5) - hash);
@@ -40,51 +39,35 @@ const UserNavigationPanel = () => {
             <img
               src={profile_img}
               alt="profile img"
-              className=" h-full object-cover rounded-full"
+              className="h-full object-cover rounded-full"
             />
           ) : (
             <div
-              className=" h-full rounded-full flex items-center justify-center  p-2  text-white font-bold text-xl uppercase"
+              className="h-full rounded-full flex items-center justify-center p-2 text-white font-bold text-xl uppercase"
               style={{
                 backgroundColor: stringToColor(username),
               }}
             >
-              {username?.slice(0, 2) || { username }}
+              {username?.slice(0, 2) || 'U'}
             </div>
           )}
           <div>
-            <p className="text-dark-grey text-xl font-bold">@{username}</p>
+            <p className="text-dark-grey text-xl font-bold">
+              @{username || 'User'}
+            </p>
           </div>
         </div>
 
         {/* Navigation Links */}
-        <div className="flex flex-col">
-          {/* <Link
-            to="/editor"
-            className="flex gap-2 items-center px-8 py-4 hover:bg-grey transition-colors"
+        {(isAdmin || isSuperAdmin) && (
+          <button
+            onClick={() => setShowCreateModal(true)}
+            className="items-center flex justify-center"
+            title="Create Post"
           >
-            <i className="fi fi-rr-file-edit"></i>
-            <span>Write</span>
-          </Link>
-
-          <Link
-            to={`/user/${username}`}
-            className="flex gap-2 items-center px-8 py-4 hover:bg-grey transition-colors"
-          >
-            <i className="fi fi-rr-user"></i>
-            <span>Profile</span>
-          </Link> */}
-
-          {isAdmin && (
-            <Link
-              to="/admin"
-              className="flex gap-2 items-center px-8 py-4 hover:bg-grey transition-colors"
-            >
-              <i className="fi fi-rr-settings"></i>
-              <span>Admin Dashboard</span>
-            </Link>
-          )}
-        </div>
+            <i className="fi fi-rr-file-edit text-2xl"></i>
+          </button>
+        )}
 
         {/* Sign Out Button */}
         <button

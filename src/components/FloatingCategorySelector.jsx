@@ -37,7 +37,7 @@ const FloatingCategorySelector = ({ onSelect }) => {
         {expanded && isAdmin && (
           <div
             onClick={() => setEditing({})}
-            className="w-14 h-6 shrink-0 rounded-lg bg-gray-200 hover:bg-gray-300 flex items-center justify-center cursor-pointer transition"
+            className="w-14 h-6 shrink-0 rounded-lg bg-[#100A10] hover:bg-[#100A10] flex items-center justify-center cursor-pointer transition"
           >
             <i className="fi fi-rr-plus text-black text-lg" />
           </div>
@@ -53,7 +53,7 @@ const FloatingCategorySelector = ({ onSelect }) => {
               }`}
             >
               <div
-                className={`w-full h-8 rounded-lg bg-black flex items-center p-4 justify-center mb-1 shadow ${
+                className={`w-full h-8 rounded-lg bg-[#100A10] flex items-center p-4 justify-center mb-1 shadow ${
                   selected === cat.key ? 'ring-2 ring-[#D3AF37]' : ''
                 }`}
               >

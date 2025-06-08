@@ -8,7 +8,8 @@ import UsersPanel from './UsersPanel';
 // import SystemPanel from './SystemPanel';
 
 const AdminDashboard = () => {
-  const { isAdmin, adminUsername, logoutAdmin } = useContext(AdminContext);
+  const { isAdmin, isSuperAdmin, adminUsername } = useAdmin();
+
   const [activeTab, setActiveTab] = useState('users');
   const [users, setUsers] = useState([]);
   const [posts, setPosts] = useState([]);

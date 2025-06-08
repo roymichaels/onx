@@ -16,10 +16,9 @@ export const loginUser = (alias, pass, callback) => {
     if (!pub) return callback('Missing public key');
 
     user.recall({ localStorage: true }); // Persist session
+    user.get('alias').put(alias);
 
-    user.get('alias').put(alias); // Set alias explicitly
-
-    // Setup profile if it doesn’t exist yet
+    // Only create the profile if missing
     const profileRef = gun.get('user').get(pub).get('profile');
     profileRef.once((existing) => {
       if (!existing) {
@@ -27,11 +26,10 @@ export const loginUser = (alias, pass, callback) => {
           username: alias,
           createdAt: new Date().toISOString(),
           isVerified: false,
-          isSuperAdmin: false,
-          role: 'user',
           avatar: '',
           bio: '',
           orders: {},
+          role: 'user', // always 'user' on create
         });
       }
     });
@@ -43,7 +41,6 @@ export const loginUser = (alias, pass, callback) => {
       profile_img: '',
     };
     localStorage.setItem('user', JSON.stringify(session));
-
     callback(null, user);
   });
 };

@@ -3,31 +3,18 @@ import Gun from 'gun';
 import 'gun/sea';
 import 'gun/axe';
 
-// 1. Initialize Gun with multiple peers
 const gun = Gun({
   peers: [
-    'http://localhost:8765/gun',
     'https://gun-manhattan.herokuapp.com/gun',
+    'http://localhost:8765/gun', // Comment out if you don’t have your own relay running
   ],
   axe: false,
 });
-
-// 2. Persistent Gun user (recall from localStorage to fix session issues)
 const user = gun.user().recall({ localStorage: true });
-gun.get('catalogDisplay').get('enabledCategories'); // value = array of category keys
-
-// 3. Handle on-auth
-gun.on('auth', async () => {
-  const alias = await user.get('alias');
-  console.log(`✅ Signed in as: ${alias}`);
-});
-
-export { gun, user };
-
-// Make globally accessible for debug
 window.gun = gun;
 window.user = user;
 window.Gun = Gun;
+export { gun, user };
 
 // 🧠 Caches
 const postCache = new Map();
