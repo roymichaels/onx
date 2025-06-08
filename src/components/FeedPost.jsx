@@ -127,7 +127,7 @@ const FeedPost = ({ post, onEdit, onDelete, isAdmin = false }) => {
               'https://red-definite-wolf-677.mypinata.cloud/ipfs/QmS6Vt54RqeW5jqjhhXbravSKvtFJY2R1HZupu1LirebuK'
             }
             alt={category?.name}
-            className="w-full h-full object-cover"
+            className="w-full h-full object-cover aspect-square"
           />
         </div>
         <div className="font-semibold text-sm">
