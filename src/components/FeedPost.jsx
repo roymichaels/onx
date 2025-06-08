@@ -180,18 +180,18 @@ const FeedPost = ({ post, onEdit, onDelete, isAdmin = false }) => {
       {/* Actions */}
       <div className="flex justify-between items-center p-3">
         <div className="flex gap-4 text-xl">
-          <button onClick={toggleLike}>
+          {/* <button onClick={toggleLike}>
             <i
               className={`fi ${
                 liked ? 'fi-sr-heart text-red-500' : 'fi-rr-heart'
               }`}
             ></i>
-          </button>
+          </button> */}
           <button onClick={handleShare}>
             <i className="fi fi-rr-paper-plane-top"></i>
           </button>
         </div>
-        <div className="text-xs text-gray-500">{likesCount} לייקים</div>
+        {/* <div className="text-xs text-gray-500">{likesCount} לייקים</div> */}
       </div>
 
       {/* Caption */}

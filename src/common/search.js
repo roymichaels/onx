@@ -4,25 +4,43 @@ import { createFuse, searchWithFuse } from './fuseHelpers';
 export const searchPosts = async (query) => {
   return new Promise((resolve) => {
     const posts = [];
+    const promises = [];
 
     gun
       .get('feedposts')
       .map()
-      .once((data, key) => {
+      .once((data) => {
         if (!data?.post_id) return;
 
-        gun.get(`post/${data.post_id}`).once((post) => {
-          if (post && post.title) {
-            posts.push({ ...post, post_id: data.post_id });
-          }
+        const promise = new Promise((res) => {
+          gun.get(`post/${data.post_id}`).once((post) => {
+            if (post?.title) {
+              // Normalize the category into a string key
+              const categoryKey =
+                typeof post.category === 'string'
+                  ? post.category
+                  : post.category?.key || '';
+
+              posts.push({
+                ...post,
+                post_id: data.post_id,
+                category: categoryKey, // force string
+              });
+            }
+            res(); // finish
+          });
         });
+
+        promises.push(promise);
       });
 
     setTimeout(() => {
-      const fuse = createFuse(posts);
-      const results = searchWithFuse(fuse, query);
-      resolve(results);
-    }, 700); // give it more time to load from gun
+      Promise.all(promises).then(() => {
+        const fuse = createFuse(posts);
+        const results = searchWithFuse(fuse, query);
+        resolve(results);
+      });
+    }, 700);
   });
 };
 
