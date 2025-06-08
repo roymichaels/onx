@@ -47,17 +47,24 @@ const SearchPage = () => {
   }, []);
 
   useEffect(() => {
-    if (query.trim() || selectedParent) {
+    if (query.trim()) {
       searchPosts(query).then((hits) => {
         const filtered = selectedParent
           ? hits.filter(
               (post) =>
-                post.category?.toLowerCase() === selectedParent.toLowerCase()
+                (post.category || '').toLowerCase() ===
+                selectedParent.toLowerCase()
             )
           : hits;
-
         setFilteredPosts(filtered);
       });
+    } else if (selectedParent) {
+      setFilteredPosts(
+        allPosts.filter(
+          (post) =>
+            (post.category || '').toLowerCase() === selectedParent.toLowerCase()
+        )
+      );
     } else {
       setFilteredPosts(allPosts);
     }
