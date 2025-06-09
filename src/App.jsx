@@ -8,19 +8,14 @@ import Navbar from './components/navbar.component';
 import BottomNav from './components/BottomNav';
 import ContactWidget from './components/ContactWidget';
 import FeedPage from './pages/FeedPage';
-import SearchPage from './pages/SearchPage'; // ✅ Correct casing
+import SearchPage from './pages/SearchPage';
 import UserAuthForm from './pages/userAuthForm.page';
 import AdminProvider from './contexts/AdminContext';
 import AdminDashboard from './components/admin/AdminDashboard';
 import AdminPostList from './components/admin/AdminPostList';
 import PostEditModal from './components/PostEditModal';
 
-import {
-  storeInSession,
-  lookInSessions,
-  clearSession,
-  logoutUser,
-} from './common/session';
+import { storeInSession, lookInSessions } from './common/session';
 import PostPage from './pages/PostPage';
 
 export const UserContext = createContext({
@@ -127,7 +122,7 @@ const App = () => {
             <Route path="/admin" element={<AdminDashboard />} />
             <Route path="/admin/posts" element={<AdminPostList />} />
             <Route path="/editor" element={<PostEditModal />} />
-            <Route path="/post/:id" element={<PostPage />} />
+            <Route path="/post/:postId" element={<PostPage />} />
             <Route path="*" element={<Navigate to="/" />} />
           </Routes>
         </AdminProvider>

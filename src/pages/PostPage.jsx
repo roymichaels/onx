@@ -9,7 +9,7 @@ import { UserContext } from '../App';
 import { useAdmin } from '../contexts/AdminContext';
 
 export default function PostPage() {
-  const { postId } = useParams();
+  const { postId } = useParams(); // <-- now matches :postId
   const { userAuth } = useContext(UserContext);
   const { isAdmin: globalAdmin } = useAdmin();
   const [post, setPost] = useState(null);
@@ -28,11 +28,6 @@ export default function PostPage() {
 
   const handleDelete = (id) => {
     if (!window.confirm('Delete this post?')) return;
-    // remove from feed and post node
-    fetch('feedposts')
-      .then(() => {})
-      .catch(() => {});
-    // just reuse your gun logic:
     import('../common/gun').then(({ gun }) => {
       gun.get('feedposts').get(id).put(null);
       gun.get(`post/${id}`).put(null);
@@ -46,7 +41,7 @@ export default function PostPage() {
           post={post}
           isAdmin={isAdmin}
           onEdit={() => setEditMode(true)}
-          onDelete={handleDelete}
+          onDelete={() => handleDelete(post.post_id)}
         />
       </div>
 
