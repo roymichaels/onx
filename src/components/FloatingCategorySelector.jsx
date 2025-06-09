@@ -37,9 +37,9 @@ const FloatingCategorySelector = ({ onSelect }) => {
         {expanded && isAdmin && (
           <div
             onClick={() => setEditing({})}
-            className="w-14 h-6 shrink-0 rounded-lg bg-[#100A10] hover:bg-[#100A10] flex items-center justify-center cursor-pointer transition"
+            className="w-8 h-8 shrink-0 rounded-lg bg-[#100A10] hover:bg-[#100A10] flex items-center justify-center cursor-pointer transition opacity-70"
           >
-            <i className="fi fi-rr-plus text-black text-lg" />
+            <i className="fi fi-rr-plus text-white text-xs " />
           </div>
         )}
 

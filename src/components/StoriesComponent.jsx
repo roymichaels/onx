@@ -129,7 +129,7 @@ const Stories = ({ isAdmin, dataPath = 'FeedStories' }) => {
 
   return (
     <div className="flex flex-col gap-2 left-0">
-      <div className="flex gap-4 overflow-x-auto p-2">
+      <div className="flex gap-4  p-2">
         {isAdmin && (
           <div
             className={`w-20 h-20 rounded-full flex items-center justify-center ${

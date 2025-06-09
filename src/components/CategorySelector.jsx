@@ -10,97 +10,76 @@ const CategorySelector = ({
   setSelectedCategory,
   isAdmin,
 }) => {
+  const [cats, setCats] = useState([]);
   const [modalOpen, setModalOpen] = useState(false);
-  const [editingCategory, setEditingCategory] = useState(null);
-  const [categoryList, setCategoryList] = useState([]);
+  const [editing, setEditing] = useState(null);
 
   useEffect(() => {
     const ref = gun.get('categories');
-    const collected = {};
-
-    const listener = ref.map().once((cat, key) => {
-      if (!cat || !cat.name || !key) return;
-
-      collected[key] = { ...cat, key };
-
-      const unique = Object.values(collected).filter(
-        (v, i, a) => a.findIndex((t) => t.key === v.key) === i
-      );
-
-      setCategoryList(unique);
+    const buf = {};
+    ref.map().on((c, key) => {
+      if (c?.name && key) {
+        buf[key] = { ...c, key };
+        setCats(Object.values(buf));
+      }
     });
-
     return () => ref.off();
   }, []);
 
-  const openModal = (cat = null) => {
-    setEditingCategory(cat);
+  const display = [
+    { key: 'all', name: 'All', imageUrl: defaultImage },
+    ...cats.filter((c) => c.key !== 'all'),
+  ];
+
+  const open = (cat = null) => {
+    setEditing(cat);
     setModalOpen(true);
   };
 
-  const allCategory = {
-    key: 'all',
-    name: 'All',
-    imageUrl: defaultImage,
-  };
-
-  const filtered = categoryList.filter(
-    (cat, i, self) =>
-      cat &&
-      cat.key !== 'all' &&
-      !cat.parentKey && // <- root level only for now
-      i === self.findIndex((c) => c.key === cat.key)
-  );
-
-  const fullList = [allCategory, ...filtered];
-
   return (
     <>
-      <div className="flex gap-6 overflow-x-auto py-8 px-2 w-full">
+      <div className="flex gap-6 overflow-x-auto py-4 px-2">
         {isAdmin && (
           <div
+            onClick={() => open(null)}
             className="flex flex-col items-center cursor-pointer"
-            onClick={() => openModal(null)}
           >
-            <div className="w-20 h-20 rounded-xlflex items-center justify-center text-gray-500">
-              <i className="fi fi-rr-add text-2xl"></i>
+            <div className="w-20 h-20 rounded-xl border-2 border-dashed border-gray-300 flex items-center justify-center">
+              <i className="fi fi-rr-add text-2xl text-gray-500" />
             </div>
-            <p className="text-sm mt-2 text-gray-700 text-center">Add</p>
+            <p className="text-sm mt-2 text-gray-700">Add</p>
           </div>
         )}
-
-        {fullList.map((cat) => (
+        {display.map((cat) => (
           <div
             key={cat.key}
-            className={`relative flex flex-col items-center group cursor-pointer ${
-              selectedCategory === cat.key
-                ? 'transform -translate-y-2 scale-110'
-                : ''
-            }`}
             onClick={() =>
               setSelectedCategory(cat.key === 'all' ? '' : cat.key)
             }
+            className={`flex flex-col items-center cursor-pointer ${
+              selectedCategory === cat.key ? 'scale-110 -translate-y-2' : ''
+            }`}
           >
             <div className="relative w-20 h-20 rounded-xl overflow-hidden shadow-sm">
               <img
                 src={cat.imageUrl || defaultImage}
-                className="w-full h-full object-cover"
                 alt={cat.name}
+                className="w-full h-full object-cover"
               />
               {isAdmin && cat.key !== 'all' && (
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
-                    openModal(cat);
+                    open(cat);
                   }}
-                  className="absolute top-1 right-1 text-white shadow text-xs sm:block  group-hover:block"
+                  className="absolute top-1 right-1 bg-black bg-opacity-50 text-white rounded-full p-1"
                 >
-                  <i className="fi-rr-edit"></i>
+                  <i className="fi fi-rr-edit text-xs" />
                 </button>
               )}
             </div>
             <p
-              className={`text-sm mt-2 text-center ${
+              className={`text-sm mt-2 ${
                 selectedCategory === cat.key
                   ? 'text-blue-600 font-semibold'
                   : 'text-gray-700'
@@ -115,9 +94,9 @@ const CategorySelector = ({
       {modalOpen && (
         <CategoryModal
           isOpen={modalOpen}
+          category={editing}
+          isEditMode={!!editing}
           onClose={() => setModalOpen(false)}
-          category={editingCategory}
-          isEditMode={!!editingCategory}
         />
       )}
     </>

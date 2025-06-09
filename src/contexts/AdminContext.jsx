@@ -1,69 +1,41 @@
-// src/contexts/AdminContext.jsx
-import { createContext, useContext, useEffect, useState } from 'react';
-import { user, gun } from '../common/gun';
+import { createContext, useContext, useState, useEffect } from 'react';
+import { gun } from '../common/gun';
+import { UserContext } from '../App';
 
-export const AdminContext = createContext();
+export const AdminContext = createContext({
+  role: 'user',
+  isAdmin: false,
+  isSuperAdmin: false,
+});
 
 const AdminProvider = ({ children }) => {
+  const { userAuth } = useContext(UserContext);
+  const pub = userAuth?.access_token; // use the same token in session
+
+  const [role, setRole] = useState('user');
   const [isAdmin, setIsAdmin] = useState(false);
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
-  const [adminUsername, setAdminUsername] = useState('');
 
-  // Use correct ENV names
-  const ADMIN_USERNAMES = (import.meta.env.VITE_ADMIN_USERNAMES || '')
-    .split(',')
-    .map((u) => u.trim().toLowerCase())
-    .filter(Boolean);
-  const SUPERADMIN_USERNAMES = (import.meta.env.VITE_SUPERADMIN_USERNAMES || '')
-    .split(',')
-    .map((u) => u.trim().toLowerCase())
-    .filter(Boolean);
-
-  // Core logic: only check after login
   useEffect(() => {
-    const checkAdmin = async () => {
-      const pub = user.is?.pub;
-      if (!pub) {
-        setIsAdmin(false);
-        setIsSuperAdmin(false);
-        setAdminUsername('');
-        return;
-      }
-      user.get('alias').once((alias) => {
-        if (!alias) {
-          setIsAdmin(false);
-          setIsSuperAdmin(false);
-          setAdminUsername('');
-          return;
-        }
-        setAdminUsername(alias);
+    if (!pub) return; // no user, nothing to do
+    const roleRef = gun.get('user').get(pub).get('profile').get('role');
 
-        // Always check role on profile, fallback to env
-        gun
-          .get('user')
-          .get(pub)
-          .get('profile')
-          .once((profile) => {
-            let role = (profile && profile.role) || '';
-            let aliasLc = alias.toLowerCase();
-            let isAdminRole = role === 'admin' || role === 'superadmin';
-            let isSuperAdminRole = role === 'superadmin';
+    // reactively listen for changes
+    roleRef.on((val) => {
+      const current = val || 'user';
+      setRole(current);
+      setIsAdmin(current === 'admin' || current === 'superadmin');
+      setIsSuperAdmin(current === 'superadmin');
+    });
 
-            // Fallback: check if username is listed in ENV admin lists
-            if (!isAdminRole) isAdminRole = ADMIN_USERNAMES.includes(aliasLc);
-            if (!isSuperAdminRole)
-              isSuperAdminRole = SUPERADMIN_USERNAMES.includes(aliasLc);
-
-            setIsAdmin(isAdminRole);
-            setIsSuperAdmin(isSuperAdminRole);
-          });
-      });
+    // cleanup on unmount or pub change
+    return () => {
+      roleRef.off();
     };
-    checkAdmin();
-  }, [user.is?.pub]);
+  }, [pub]);
 
   return (
-    <AdminContext.Provider value={{ isAdmin, isSuperAdmin, adminUsername }}>
+    <AdminContext.Provider value={{ role, isAdmin, isSuperAdmin }}>
       {children}
     </AdminContext.Provider>
   );

@@ -14,7 +14,6 @@ import AdminProvider from './contexts/AdminContext';
 import AdminDashboard from './components/admin/AdminDashboard';
 import AdminPostList from './components/admin/AdminPostList';
 import PostEditModal from './components/PostEditModal';
-import PostCard from './components/PostCard';
 
 import {
   storeInSession,
@@ -127,7 +126,7 @@ const App = () => {
             <Route path="/admin" element={<AdminDashboard />} />
             <Route path="/admin/posts" element={<AdminPostList />} />
             <Route path="/editor" element={<PostEditModal />} />
-            <Route path="/post/:id" element={<PostCard />} />
+            <Route path="/post/:id" element={<FeedPage />} />
             <Route path="*" element={<Navigate to="/" />} />
           </Routes>
         </AdminProvider>

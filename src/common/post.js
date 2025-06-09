@@ -1,48 +1,55 @@
-// src/common/post.js
 import { gun } from './gun';
 
 const postCache = new Map();
 
-export const fetchPost = async (postId, callback) => {
-  if (!postId || typeof postId !== 'string') return;
-
+export function fetchPost(postId, callback) {
+  if (!postId || typeof postId !== 'string') {
+    return callback(null);
+  }
   if (postCache.has(postId)) {
-    callback(postCache.get(postId));
-    return;
+    return callback(postCache.get(postId));
   }
 
   gun.get(`post/${postId}`).once((data) => {
-    if (!data || typeof data !== 'object' || !data.title) {
-      console.warn('❌ Invalid post object:', data);
-      callback(null);
-      return;
+    if (!data || typeof data !== 'object' || !data.post_id) {
+      return callback(null);
     }
 
-    const banner = Array.isArray(data.banner)
-      ? data.banner
-      : [
-          {
-            url:
-              typeof data.banner === 'string'
-                ? data.banner
-                : data.banner?.url || '',
-            type: data.banner?.endsWith('.mp4') ? 'video' : 'image',
-          },
-        ];
+    // Extract a single bannerUrl:
+    let bannerUrl = '';
+    if (Array.isArray(data.banner) && data.banner.length) {
+      const first = data.banner[0];
+      bannerUrl = typeof first === 'string' ? first : first.url || '';
+    } else if (typeof data.banner === 'string') {
+      // maybe JSON-encoded array?
+      try {
+        const arr = JSON.parse(data.banner);
+        if (Array.isArray(arr) && arr.length) {
+          const f = arr[0];
+          bannerUrl = typeof f === 'string' ? f : f.url || '';
+        } else {
+          bannerUrl = data.banner;
+        }
+      } catch {
+        bannerUrl = data.banner;
+      }
+    }
 
-    const fullPost = {
+    const full = {
       ...data,
-      banner,
+      bannerUrl,
       title: data.title || '',
       caption: data.caption || '',
       category: data.category || '',
       strainType: data.strainType || '',
-      authorUsername: data.authorUsername || 'הקונגרס הציוני',
+      authorPub: data.authorPub,
+      authorUsername: data.authorUsername || 'Anonymous',
       createdAt: data.createdAt || new Date().toISOString(),
+      updatedAt: data.updatedAt || new Date().toISOString(),
       post_id: postId,
     };
 
-    postCache.set(postId, fullPost);
-    callback(fullPost);
+    postCache.set(postId, full);
+    callback(full);
   });
-};
+}

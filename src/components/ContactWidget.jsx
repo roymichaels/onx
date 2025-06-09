@@ -21,7 +21,7 @@ const ContactWidget = () => {
   ];
 
   return (
-    <div className="fixed bottom-24 right-6 flex flex-col items-end gap-3 z-50">
+    <div className="fixed bottom-20 right-6 flex flex-col items-end gap-3 z-50">
       {isOpen &&
         contacts.map((contact, index) => (
           <a
@@ -29,7 +29,7 @@ const ContactWidget = () => {
             href={contact.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="w-14 h-12shadow-md rounded-full flex items-center justify-center transition-all hover:scale-110"
+            className="w-14 h-12 shadow-md rounded-full flex items-center justify-center transition-all hover:scale-110"
             style={{ transitionDelay: `${index * 100}ms` }}
           >
             <img src={contact.icon} alt={contact.alt} className="w-12 h-12" />

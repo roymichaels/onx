@@ -4,43 +4,43 @@ import { gun, user } from './gun';
 export const createUser = (alias, pass, callback) => {
   user.create(alias, pass, (res) => {
     if (res.err) return callback(res.err);
-    loginUser(alias, pass, callback); // auto-login
+    loginUser(alias, pass, callback);
   });
 };
 
 export const loginUser = (alias, pass, callback) => {
-  user.auth(alias, pass, async (res) => {
+  user.auth(alias, pass, (res) => {
     if (res.err) return callback(res.err);
 
     const pub = user.is?.pub;
     if (!pub) return callback('Missing public key');
 
-    user.recall({ localStorage: true }); // Persist session
+    user.recall({ localStorage: true });
     user.get('alias').put(alias);
 
-    // Only create the profile if missing
+    // Ensure profile exists
     const profileRef = gun.get('user').get(pub).get('profile');
     profileRef.once((existing) => {
       if (!existing) {
         profileRef.put({
           username: alias,
           createdAt: new Date().toISOString(),
+          role: 'user',
           isVerified: false,
           avatar: '',
           bio: '',
           orders: {},
-          role: 'user', // always 'user' on create
         });
       }
     });
 
-    // Save session locally for App.jsx
-    const session = {
-      username: alias,
-      access_token: pub,
-      profile_img: '',
-    };
+    // **Index this user for global listing**
+    gun.get('users').get(pub).put(true);
+
+    // Save session locally
+    const session = { username: alias, access_token: pub };
     localStorage.setItem('user', JSON.stringify(session));
+
     callback(null, user);
   });
 };

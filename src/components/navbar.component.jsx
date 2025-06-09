@@ -56,6 +56,7 @@ const Navbar = () => {
                   <i className="fi fi-rr-file-edit text-2xl"></i>
                 </button>
               )}
+
               <div
                 className="relative"
                 onClick={handleUserNavPanel}

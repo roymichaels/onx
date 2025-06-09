@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState } from 'react';
-import { AdminContext } from '../../contexts/AdminContext';
-import { useNavigate } from 'react-router-dom';
+import { useAdmin } from '../../contexts/AdminContext';
+import { UserContext } from '../../App';
 import { gun } from '../../common/gun';
 import UsersPanel from './UsersPanel';
 // import PostsPanel from './PostsPanel';
@@ -8,14 +8,14 @@ import UsersPanel from './UsersPanel';
 // import SystemPanel from './SystemPanel';
 
 const AdminDashboard = () => {
-  const { isAdmin, isSuperAdmin, adminUsername } = useAdmin();
-
   const [activeTab, setActiveTab] = useState('users');
   const [users, setUsers] = useState([]);
   const [posts, setPosts] = useState([]);
   const [systemStats, setSystemStats] = useState({});
   const [loading, setLoading] = useState(true);
-  const navigate = useNavigate();
+  const { isAdmin, isSuperAdmin } = useAdmin();
+  const { userAuth } = useContext(UserContext);
+  const adminUsername = userAuth.username;
 
   // Load all data on mount
   // In AdminDashboard.jsx
@@ -140,7 +140,7 @@ const AdminDashboard = () => {
       const postsList = [];
 
       gun
-        .get('post')
+        .get('post/${postID}')
         .map()
         .on(async (postData, postId) => {
           if (!postData || !postId) return;
@@ -196,17 +196,19 @@ const AdminDashboard = () => {
   };
 
   // Admin actions
+  // in AdminDashboard.jsx
   const updateUserRole = (userPub, newRole) => {
     gun
-      .user(userPub)
+      .get('user')
+      .get(userPub)
+      .get('profile')
       .get('role')
       .put(newRole, (ack) => {
         if (ack.err) {
           console.error('Failed to update role:', ack.err);
           return;
         }
-
-        // Update local state
+        // Only runs on success:
         setUsers((prev) =>
           prev.map((u) => (u.pub === userPub ? { ...u, role: newRole } : u))
         );
@@ -413,7 +415,7 @@ const AdminDashboard = () => {
       </div>
 
       {/* Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 mb-20">
         {activeTab === 'users' && (
           <UsersPanel
             onUpdateRole={updateUserRole}

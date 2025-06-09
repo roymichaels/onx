@@ -1,66 +1,70 @@
-import { useState } from 'react';
+// src/pages/UserAuthForm.jsx
+import { useState, useContext } from 'react';
 import { createUser, loginUser } from '../common/user';
+import { UserContext } from '../App';
 
-const AuthForm = () => {
+const AuthForm = ({ type }) => {
+  const { setUserAuth } = useContext(UserContext);
   const [alias, setAlias] = useState('');
   const [pass, setPass] = useState('');
   const [error, setError] = useState('');
-  const [mode, setMode] = useState('login');
 
   const handleAuth = () => {
-    const action = mode === 'login' ? loginUser : createUser;
-    action(alias.trim(), pass, (err) => {
-      if (err) return setError(err);
-      window.location.href = '/'; // Force reload
+    setError('');
+    const action = type === 'sign-in' ? loginUser : createUser;
+
+    action(alias.trim(), pass, (err, userInstance) => {
+      if (err) {
+        setError(err.toString());
+        return;
+      }
+
+      // Read the session you stored in localStorage inside loginUser()
+      const sessionJson = localStorage.getItem('user');
+      if (!sessionJson) {
+        setError('Could not read session after login');
+        return;
+      }
+
+      const session = JSON.parse(sessionJson);
+      // session should look like { username, access_token }
+      setUserAuth({
+        username: session.username,
+        access_token: session.access_token,
+      });
     });
   };
 
   return (
     <div
+      className="h-screen flex items-center justify-center p-4 pb-20"
       dir="rtl"
-      className="min-h-screen bg-white flex flex-col justify-center items-center px-4"
     >
-      <div className="w-full max-w-xs text-center">
-        <h1 className="text-3xl font-bold mb-4 text-black">ברוכים הבאים</h1>
-        <p className="text-sm text-gray-600 mb-6">
-          {mode === 'login' ? 'התחבר לחשבון שלך' : 'צור חשבון חדש'}
-        </p>
-
+      <div className="w-full max-w-xs bg-white p-6 rounded-lg shadow mb-20">
+        <h1 className="text-2xl font-bold mb-4 text-center">
+          {type === 'sign-in' ? 'התחברות' : 'הרשמה'}
+        </h1>
+        {error && <p className="text-red-500 text-sm mb-2">{error}</p>}
         <input
           type="text"
           placeholder="שם משתמש"
           value={alias}
           onChange={(e) => setAlias(e.target.value)}
-          className="w-full px-4 py-3 mb-4 border rounded-md text-right"
+          className="w-full mb-3 px-3 py-2 border rounded"
         />
         <input
           type="password"
           placeholder="סיסמה"
           value={pass}
           onChange={(e) => setPass(e.target.value)}
-          className="w-full px-4 py-3 mb-4 border rounded-md text-right"
+          className="w-full mb-4 px-3 py-2 border rounded"
         />
-
-        {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
-
         <button
           onClick={handleAuth}
-          className="w-full bg-black text-white py-3 rounded-md mb-2"
+          className="w-full bg-black text-white py-2 rounded mb-2"
         >
-          {mode === 'login' ? 'כניסה' : 'הרשמה'}
+          {type === 'sign-in' ? 'כניסה' : 'הרשמה'}
         </button>
-
-        <p
-          className="text-sm text-gray-500 mt-2 underline cursor-pointer"
-          onClick={() => {
-            setError('');
-            setMode(mode === 'login' ? 'signup' : 'login');
-          }}
-        >
-          {mode === 'login'
-            ? 'אין לך חשבון? לחץ להרשמה'
-            : 'כבר יש לך חשבון? לחץ לכניסה'}
-        </p>
       </div>
     </div>
   );

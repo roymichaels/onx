@@ -60,15 +60,13 @@ const UserNavigationPanel = () => {
 
         {/* Navigation Links */}
         {(isAdmin || isSuperAdmin) && (
-          <button
-            onClick={() => setShowCreateModal(true)}
-            className="items-center flex justify-center"
-            title="Create Post"
+          <Link
+            to="/admin"
+            className="w-full text-left border-t border-grey px-8 py-4 hover:bg-grey transition-colors flex items-center gap-2"
           >
-            <i className="fi fi-rr-file-edit text-2xl"></i>
-          </button>
+            <span className="font-bold ">Admin Dashboard</span>
+          </Link>
         )}
-
         {/* Sign Out Button */}
         <button
           onClick={signOutUser}

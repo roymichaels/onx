@@ -8,7 +8,7 @@ const AdminPostList = () => {
     const fetchPosts = () => {
       const fetchedPosts = [];
       gun
-        .get('post')
+        .get('post/${postID}')
         .map()
         .on((post, key) => {
           if (post && post.post_id) {

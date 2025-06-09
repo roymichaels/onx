@@ -1,346 +1,234 @@
-import { useState, useEffect } from 'react';
+// src/components/PostEditModal.jsx
+import { useState, useEffect, useContext } from 'react';
 import { toast } from 'react-hot-toast';
-import { gun, user } from '../common/gun';
+import { gun } from '../common/gun';
+import { UserContext } from '../App';
 import { uploadImageToPinata } from '../common/pinata';
 import CategorySelector from './CategorySelector';
 import { nanoid } from 'nanoid';
 import { useNavigate } from 'react-router-dom';
-import Stories from './StoriesComponent';
 
-const PostEditModal = ({ post = {}, onClose, onSave }) => {
+export default function PostEditModal({ post = {}, onClose, onSave }) {
+  const { userAuth } = useContext(UserContext);
   const navigate = useNavigate();
-  const isEditing = !!post.post_id;
-  const [isPublishing, setIsPublishing] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [uploadStatus, setUploadStatus] = useState('');
+  const isEditing = Boolean(post.post_id);
+
   const [formData, setFormData] = useState({
-    title: post?.title || '',
-    caption: post?.caption || '',
-    category: post?.category || '',
-    strainType: post?.strainType || '',
-    banner: Array.isArray(post?.banner)
-      ? post.banner[0]?.url
-      : post?.banner || '',
+    title: post.title || '',
+    caption: post.caption || '',
+    category: post.category || '',
+    strainType: post.strainType || '',
+    banner: Array.isArray(post.banner)
+      ? post.banner
+      : post.banner
+      ? [post.banner]
+      : [],
   });
   const [categories, setCategories] = useState([]);
-
-  const strainTypes = [
-    { value: '', label: 'Select strain type (optional)' },
-    { value: 'indica', label: 'Indica' },
-    { value: 'sativa', label: 'Sativa' },
-    { value: 'hybrid', label: 'Hybrid' },
-  ];
+  const [isPublishing, setIsPublishing] = useState(false);
 
   useEffect(() => {
-    const loadCategories = () => {
-      const seen = new Set();
-      gun
-        .get('categories')
-        .map()
-        .on((cat, id) => {
-          if (cat?.key && !seen.has(cat.key)) {
-            seen.add(cat.key);
-            setCategories((prev) => [...prev, cat]);
-          }
-        });
-    };
-    loadCategories();
-  }, []);
-
-  const updateProgress = (value) => {
-    return new Promise((resolve) => {
-      setProgress(value);
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          setTimeout(resolve, 100);
-        });
+    const seen = new Set();
+    gun
+      .get('categories')
+      .map()
+      .on((c) => {
+        if (c?.key && !seen.has(c.key)) {
+          seen.add(c.key);
+          setCategories((arr) => [...arr, c]);
+        }
       });
-    });
-  };
+  }, []);
 
   const handleBannerUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
-    const loadingToast = toast.loading('Uploading banner...');
+    const tid = toast.loading('Uploading image…');
     try {
       const url = await uploadImageToPinata(file);
-      if (url) {
-        setFormData((prev) => ({ ...prev, banner: url }));
-        toast.success('Banner uploaded successfully');
-      }
-    } catch (error) {
-      console.error('Banner upload failed:', error);
-      toast.error('Failed to upload banner');
-    } finally {
-      toast.dismiss(loadingToast);
+      setFormData((f) => ({ ...f, banner: [{ url, isVideo: false }] }));
+      toast.success('Image uploaded!', { id: tid });
+    } catch {
+      toast.error('Upload failed', { id: tid });
     }
   };
-
-  const handleStrainTypeChange = (e) => {
-    setFormData((prev) => ({ ...prev, strainType: e.target.value }));
-  };
+  const removeBanner = () => setFormData((f) => ({ ...f, banner: [] }));
 
   const handlePublish = async () => {
     if (isPublishing) return;
+    if (!userAuth?.access_token) return toast.error('Sign-in required');
+    if (!formData.title.trim()) return toast.error('Title is required');
+    if (!formData.caption.trim()) return toast.error('Caption is required');
+    if (!formData.category) return toast.error('Category is required');
+    if (!formData.banner.length) return toast.error('Please upload one image');
+
     setIsPublishing(true);
-    setProgress(0);
-    setUploadStatus('Starting...');
+    const postID = isEditing ? post.post_id : nanoid();
+    const now = new Date().toISOString();
+    const postData = {
+      post_id: postID,
+      type: 'post',
+      title: formData.title.trim(),
+      caption: formData.caption.trim(),
+      banner: JSON.stringify(formData.banner),
+      category: formData.category,
+      strainType: formData.strainType,
+      authorPub: userAuth.access_token,
+      authorUsername: userAuth.username,
+      createdAt: isEditing ? post.createdAt : now,
+      updatedAt: now,
+      isUserVerified: userAuth.isVerified || false,
+    };
 
     try {
-      if (!user.is) throw new Error('Please sign in first');
-      if (!formData.title.trim()) throw new Error('Title is required');
-      if (!formData.caption.trim()) throw new Error('Content is required');
-      if (!formData.banner) throw new Error('Photo or video is required');
-      if (!formData.category) throw new Error('Category is required');
-
-      await updateProgress(25);
-
-      const postID = isEditing ? post.post_id : nanoid();
-      const postRef = gun.get(`post/${postID}`);
-
-      const postData = {
-        post_id: postID,
-        type: 'post',
-        title: formData.title.trim(),
-        caption: formData.caption.trim(),
-        banner: formData.banner,
-        category: formData.category,
-        strainType: formData.strainType,
-        authorPub: '@TheCongress',
-        authorUsername: 'הקונגרס הציוני',
-        createdAt: isEditing ? post.createdAt : new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        isUserVerified: user.is?.verified || false,
-      };
-
-      await updateProgress(50);
-
-      setUploadStatus('Saving post...');
-      let retries = 3;
-      while (retries > 0) {
-        try {
-          const existingData = await new Promise((resolve) => {
-            postRef.once((data) => resolve(data));
-          });
-
-          if (existingData?.post_id && !isEditing) {
-            throw new Error('Post already exists. Use edit.');
-          }
-
-          await new Promise((resolve, reject) => {
-            const timeout = setTimeout(
-              () => reject(new Error('Timeout')),
-              30000
-            );
-            postRef.put(postData, (ack) => {
-              clearTimeout(timeout);
-              if (ack.err) reject(new Error(ack.err));
-              else resolve(ack);
-            });
-          });
-
-          gun.get('feedposts').get(postID).put({
-            post_id: postID,
-            title: postData.title,
-            banner: postData.banner,
-            caption: postData.caption,
-            category: postData.category,
-            createdAt: postData.createdAt,
-            uploader: postData.authorUsername,
-          });
-
-          const savedData = await new Promise((resolve) => {
-            const listener = postRef.on((data) => resolve(data));
-            setTimeout(() => postRef.off(), 10000);
-          });
-
-          if (savedData && savedData.post_id === postID) break;
-
-          throw new Error('Data verification failed');
-        } catch (error) {
-          retries--;
-          if (retries === 0) throw error;
-          toast.error(`Retrying save... (${3 - retries}/3)`);
-          await new Promise((resolve) => setTimeout(resolve, 2000));
-        }
-      }
-
-      await updateProgress(70);
-
+      // write post
+      await new Promise((res, rej) =>
+        gun
+          .get('post')
+          .get(postID)
+          .put(postData, (ack) => (ack.err ? rej(ack.err) : res()))
+      );
+      // index in feed
+      const rawUrls = formData.banner.map((m) => m.url);
+      await new Promise((res, rej) =>
+        gun
+          .get('feedposts')
+          .get(postID)
+          .put(
+            {
+              post_id: postID,
+              title: postData.title,
+              caption: postData.caption,
+              banner: JSON.stringify(rawUrls),
+              category: postData.category,
+              createdAt: postData.createdAt,
+              uploader: postData.authorUsername,
+            },
+            (ack) => (ack.err ? rej(ack.err) : res())
+          )
+      );
+      // link to user
       if (!isEditing) {
-        setUploadStatus('Finalizing...');
-        await new Promise((resolve, reject) => {
-          const timeout = setTimeout(
-            () => reject(new Error('Profile link timeout')),
-            15000
-          );
+        await new Promise((res, rej) =>
           gun
-            .get(`user/${user.is.pub}/posts`)
-            .set({ post_id: postID }, (ack) => {
-              clearTimeout(timeout);
-              if (ack.err) reject(new Error(ack.err));
-              else resolve();
-            });
-        });
+            .get('user')
+            .get(userAuth.access_token)
+            .get('posts')
+            .set({ post_id: postID }, (ack) => (ack.err ? rej(ack.err) : res()))
+        );
       }
 
-      await updateProgress(100);
-
-      toast.success(isEditing ? 'Post updated!' : 'Post published!');
-      onSave({ ...postData, post_id: postID });
-
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      toast.success(isEditing ? 'Updated!' : 'Published!');
+      onSave({ ...postData, banner: formData.banner });
       navigate(`/post/${postID}`);
-    } catch (error) {
-      console.error('Publishing error:', error);
-      toast.error(error.message || 'Failed to publish');
-      setProgress(0);
+    } catch (err) {
+      console.error(err);
+      toast.error('Failed to publish');
     } finally {
       setIsPublishing(false);
-      setUploadStatus('');
     }
   };
 
-  const handleCaption = (e) => {
-    setFormData((prev) => ({ ...prev, caption: e.target.value }));
-  };
-
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-2">
-      <div className="bg-white w-full max-w-[750px] rounded-2xl shadow-xl flex flex-col max-h-[95vh] overflow-hidden">
-        <div className="flex items-center justify-between px-6 pt-4">
-          <h2 className="text-2xl font-bold">
-            {isEditing ? 'Edit Post' : 'Create Post'}
-          </h2>
-          <button
-            className="text-xl hover:text-gray-500 transition-colors"
-            onClick={onClose}
-          >
-            ×
-          </button>
-        </div>
-
-        <div className="px-6 py-2">
-          <div className="w-full bg-gray-200 rounded-full h-2 mb-1">
-            <div
-              className="bg-black h-2 rounded-full transition-all duration-300"
-              style={{ width: `${progress}%`, opacity: isPublishing ? 1 : 0 }}
-            />
-          </div>
-          {isPublishing && uploadStatus && (
-            <p className="text-xs text-gray-600 text-center">{uploadStatus}</p>
-          )}
-        </div>
-
-        <div className="flex-1 p-4 overflow-y-auto">
-          <div className="mb-4">
-            <input
-              type="text"
-              className="w-full p-3 border border-gray-200 rounded-lg focus:outline-none focus:border-gray-300"
-              placeholder="Post title..."
-              value={formData.title}
-              onChange={(e) =>
-                setFormData((prev) => ({ ...prev, title: e.target.value }))
-              }
-              disabled={isPublishing}
-            />
-          </div>
-
-          <div className="mb-4">
-            <select
-              className="w-full p-3 border border-gray-200 rounded-lg focus:outline-none focus:border-gray-300"
-              value={formData.strainType}
-              onChange={handleStrainTypeChange}
-              disabled={isPublishing}
-            >
-              {strainTypes.map((type) => (
-                <option key={type.value} value={type.value}>
-                  {type.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="w-full h-64 aspect-square mb-4 relative border-2 border-dashed border-gray-300 rounded-lg overflow-hidden hover:border-gray-400 transition-colors cursor-pointer z-20">
-            <label htmlFor="banner-upload">
-              {formData.banner ? (
+    <div className="fixed inset-0 z-50 bg-black/50 flex justify-center items-center p-4">
+      <div className="bg-white w-full max-w-2xl max-h-[90vh] rounded-lg shadow overflow-hidden flex flex-col">
+        {/* scrollable area */}
+        <div className="overflow-auto flex-1">
+          {/* upload / preview */}
+          <div className="p-4 border-b">
+            {formData.banner.length ? (
+              <div className="relative">
                 <img
-                  src={formData.banner}
-                  alt="Post"
-                  className="w-full h-full object-cover"
+                  src={formData.banner[0].url}
+                  alt="Banner"
+                  className="w-full h-40 object-cover rounded"
                 />
-              ) : (
-                <div className="absolute inset-0 flex flex-col items-center justify-center text-gray-400">
-                  <i className="fi fi-rr-picture text-4xl mb-2"></i>
-                  <p className="text-sm">Click to upload photo or video</p>
-                  <p className="text-xs mt-1">Tap anywhere to select</p>
-                </div>
-              )}
-            </label>
+                <button
+                  onClick={removeBanner}
+                  className="absolute top-2 right-2 bg-black bg-opacity-50 text-white rounded-full p-1"
+                >
+                  ×
+                </button>
+              </div>
+            ) : (
+              <label
+                htmlFor="media-upload"
+                className="w-full h-40 border-2 border-dashed rounded flex flex-col items-center justify-center cursor-pointer"
+              >
+                <div className="text-4xl">＋</div>
+                <div>Upload one image</div>
+              </label>
+            )}
             <input
-              id="banner-upload"
+              id="media-upload"
               type="file"
-              accept="image/*,video/*"
+              accept="image/*"
               onChange={handleBannerUpload}
               className="hidden"
             />
           </div>
 
-          <div className="mb-4">
-            <textarea
-              dir="rtl"
-              className="w-full min-h-[140px] p-3 border border-gray-200 rounded-lg resize-y focus:outline-none focus:border-gray-300 font-sans leading-relaxed whitespace-pre-wrap"
-              placeholder="כתוב כאן את תוכן הפוסט... אפשר להשתמש גם בהדגשות כמו **טקסט מודגש** או [לינק](https://example.com)"
-              value={formData.caption}
-              onChange={handleCaption}
-              disabled={isPublishing}
+          {/* form */}
+          <div className="p-4 space-y-3">
+            <h2 className="text-2xl font-bold">
+              {isEditing ? 'Edit Post' : 'Create Post'}
+            </h2>
+            <input
+              value={formData.title}
+              onChange={(e) =>
+                setFormData((f) => ({ ...f, title: e.target.value }))
+              }
+              placeholder="Title"
+              className="w-full border rounded px-3 py-2"
             />
-          </div>
-
-          <div
-            className="relative z-10 mb-4"
-            onClick={(e) => e.stopPropagation()}
-          >
+            <textarea
+              value={formData.caption}
+              onChange={(e) =>
+                setFormData((f) => ({ ...f, caption: e.target.value }))
+              }
+              placeholder="Caption…"
+              className="w-full border rounded px-3 py-2 h-24"
+            />
             <CategorySelector
               categories={categories}
               selectedCategory={formData.category}
-              setSelectedCategory={(category) =>
-                setFormData((prev) => ({ ...prev, category }))
+              setSelectedCategory={(c) =>
+                setFormData((f) => ({ ...f, category: c }))
               }
-              isAdmin={true}
-              disabled={isPublishing}
             />
-          </div>
-          <div className="mb-4">
-            <label className="text-sm font-bold mb-1">Stories</label>
-            <Stories isAdmin={true} dataPath={`post/${post.post_id}/stories`} />
+            <select
+              value={formData.strainType}
+              onChange={(e) =>
+                setFormData((f) => ({ ...f, strainType: e.target.value }))
+              }
+              className="w-full border rounded px-3 py-2"
+            >
+              <option value="">Strain type (optional)</option>
+              <option value="indica">Indica</option>
+              <option value="sativa">Sativa</option>
+              <option value="hybrid">Hybrid</option>
+            </select>
           </div>
         </div>
 
-        <div className="flex justify-between items-center px-6 py-4 border-t">
+        {/* footer */}
+        <div className="flex justify-end gap-2 p-4 border-t">
           <button
             onClick={onClose}
-            className="text-sm text-gray-500 hover:text-gray-700 disabled:opacity-50"
             disabled={isPublishing}
+            className="px-4 py-2 border rounded"
           >
             Cancel
           </button>
           <button
             onClick={handlePublish}
             disabled={isPublishing}
-            className="bg-black text-white text-sm px-4 py-2 rounded hover:bg-gray-800 disabled:opacity-50 transition-colors"
+            className="px-4 py-2 bg-black text-white rounded"
           >
-            {isPublishing
-              ? `Publishing ${progress}%`
-              : isEditing
-              ? 'Update'
-              : 'Publish'}
+            {isPublishing ? 'Publishing…' : isEditing ? 'Update' : 'Publish'}
           </button>
         </div>
       </div>
     </div>
   );
-};
-
-export default PostEditModal;
+}
