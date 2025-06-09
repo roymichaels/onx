@@ -11,7 +11,7 @@ const gun = Gun({
 });
 
 const alias = 'roymichaels99';
-const password = '<<that user’s password>>';
+const password = 'CircleNexus56z1!';
 
 gun.user().auth(alias, password, async (ack) => {
   if (ack.err) {
