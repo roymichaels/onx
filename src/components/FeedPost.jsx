@@ -62,7 +62,7 @@ export default function FeedPost({ post, onEdit, onDelete, isAdmin = false }) {
         <img
           src={bannerUrl}
           alt={post.title}
-          className="w-full h-full object-cover"
+          className="w-full max-w-[540px] h-full object-cover"
         />
       </div>
 
