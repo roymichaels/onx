@@ -21,6 +21,7 @@ import {
   clearSession,
   logoutUser,
 } from './common/session';
+import PostPage from './pages/PostPage';
 
 export const UserContext = createContext({
   userAuth: null,
@@ -126,7 +127,7 @@ const App = () => {
             <Route path="/admin" element={<AdminDashboard />} />
             <Route path="/admin/posts" element={<AdminPostList />} />
             <Route path="/editor" element={<PostEditModal />} />
-            <Route path="/post/:id" element={<FeedPage />} />
+            <Route path="/post/:id" element={<PostPage />} />
             <Route path="*" element={<Navigate to="/" />} />
           </Routes>
         </AdminProvider>
