@@ -1,4 +1,3 @@
-// src/components/FeedPost.jsx
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getCategoryByKey, useLikes, addShare } from '../common/feedpost';
@@ -57,13 +56,15 @@ export default function FeedPost({ post, onEdit, onDelete, isAdmin = false }) {
         )}
       </div>
 
-      {/* banner */}
-      <div onClick={go} className="aspect-square w-full cursor-pointer">
-        <img
-          src={bannerUrl}
-          alt={post.title}
-          className="w-full max-w-[540px] h-full object-cover"
-        />
+      {/* banner: centered square with max-width */}
+      <div onClick={go} className="w-full flex justify-center cursor-pointer">
+        <div className="aspect-square w-full max-w-[540px]">
+          <img
+            src={bannerUrl}
+            alt={post.title}
+            className="w-full h-full object-cover"
+          />
+        </div>
       </div>
 
       {/* actions */}
