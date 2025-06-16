@@ -10,7 +10,7 @@ import {
   useMemo
 } from 'react';
 import { gun, user as gunUser } from '../common/gun';
-import { useAdmin } from './AdminContext'; // Add this import
+import { useAdmin } from './AdminContext'; // Access admin state and helpers
 import { v4 as uuid } from 'uuid';
 import 'gun/sea';
 import 'gun/axe';
@@ -21,7 +21,7 @@ export { gun, user };
 
 const ChatContext = createContext();
 
-// Add this near the top of the file
+// Username reserved for the admin account
 const ADMIN_USERNAME = 'thecongress';
 
 export const ChatProvider = ({ children }) => {
