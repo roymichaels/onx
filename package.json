@@ -18,7 +18,7 @@
     "@flaticon/flaticon-uicons": "^2.2.0",
     "@gun-vue/relay": "^0.6.1",
     "@headlessui/react": "^2.2.4",
-    "axios": "^1.4.0",
+    "axios": "^1.13.5",
     "dompurify": "^3.2.6",
     "framer-motion": "^10.18.0",
     "fuse.js": "^7.1.0",
